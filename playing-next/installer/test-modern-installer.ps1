@@ -37,7 +37,7 @@ Check ((M Root @($configPortable)) -eq (Join-Path $configPortable 'plugins/obs-p
 $sceneHash=Hash "$standard/config/obs-studio/user.txt"
 E Install @('plugin',$standard,$false,0)|Out-Null
 $modernRoot=Join-Path $common 'obs-playing-next';$statePath=Join-Path $modernRoot 'setup/state.json';$state=Get-Content $statePath -Raw|ConvertFrom-Json
-Check ($state.Layout -eq 'modern-v1' -and $state.Version -eq '1.1.0') 'modern state has version/layout'
+Check ($state.Layout -eq 'modern-v1' -and $state.Version -eq $engine.GetField('Version',$flags).GetRawConstantValue()) 'modern state has version/layout'
 foreach($file in $state.Files){Check ((Hash (Join-Path $modernRoot $file.Path)) -eq $file.Hash) ('modern installed hash '+$file.Path)}
 Check (Test-Path "$modernRoot/obs-playing-db.dll") 'database dependency is next to module'
 Check (Test-Path "$modernRoot/playing-qt-plugins/tls/qschannelbackend.dll") 'TLS dependency path retained'
@@ -109,7 +109,7 @@ E Install @('plugin',$second,$true,0)|Out-Null
 [object[]]$hashArgs=New-Object object[] 1;$hashArgs[0]=[Text.Encoding]::UTF8.GetBytes($modernRoot.ToUpperInvariant())
 $key='Software\Microsoft\Windows\CurrentVersion\Uninstall\OBSPlayingNext-plugin-'+(E Hash $hashArgs).Substring(0,12)
 $entry=[Microsoft.Win32.Registry]::CurrentUser.OpenSubKey($key)
-Check ($entry -ne $null -and $entry.GetValue('InstallLocation') -eq $modernRoot -and $entry.GetValue('DisplayVersion') -eq '1.1.0') 'shared registration uses physical plugin root'
+Check ($entry -ne $null -and $entry.GetValue('InstallLocation') -eq $modernRoot -and $entry.GetValue('DisplayVersion') -eq $engine.GetField('Version',$flags).GetRawConstantValue()) 'shared registration uses physical plugin root'
 Check ($entry.GetValue('UninstallString').Contains('/modern')) 'registered uninstaller preserves modern layout'
 $entry.Dispose();E Uninstall @('plugin',$second,$true)|Out-Null
 Check ([Microsoft.Win32.Registry]::CurrentUser.OpenSubKey($key) -eq $null) 'modern registry entry removed'

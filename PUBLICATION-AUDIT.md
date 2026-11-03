@@ -1,5 +1,5 @@
-# Official 1.1.0 publication — 2026-10-28
+# Official 1.1.3 publication — 2026-11-03
 
-Isolated update of the public 1.0.1 tree, preserving gallery, identities, presets and license notices. Official installer unchanged: SHA256 82b82701848e403a1faad8ac23bdf8759cb18f26452ecf9250fcbeeb0127a7f5. Original development source SHA256 8206565fcb26ae6256ec83c20d8d48e806ffd5fd31c54238b72ed36f430b5723.
+Updated from the verified public 1.1.0 source tree. Only installer maintenance changes and corresponding documentation are added; gallery, plugin source, Companion, presets and license notices are retained. Original installer SHA256: 8ab21bfeed2d30d21207b1d8878828a6df0aa4cf190bec149465c44509268157. Original development source ZIP SHA256: 27f16327691f9385ac4b5417d04482029c6ede3fbf00aa8ad3a0a738095d544f.
 
-Includes original Companion sources and both Qt dependency source families. Documentation paths are normalized where personal. Source scanning excludes private user state and build outputs; token-pattern checks do not prove absolute absence of secrets. Runtime compatibility evidence and limits are recorded in the English release notes and playing-next/RELEASE-1.1.0.md. No new live DJ session or broadcast was performed for publication.
+All five dependency source archives match the original delivery. Personal development paths are normalized. Secret-pattern scanning is a bounded check and does not prove absolute absence. No habitual OBS changes, new live DJ session or broadcast were performed for publication. See the release notes for development evidence and remaining limits.

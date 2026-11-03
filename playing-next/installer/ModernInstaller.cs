@@ -96,7 +96,7 @@ internal static class ModernInstaller {
         var migration=LegacyCandidates(obs);
         foreach(var pair in payload){string path=Engine.Child(root,pair.Key);var prior=old==null?null:old.Files.FirstOrDefault(f=>String.Equals(f.Path,pair.Key,StringComparison.OrdinalIgnoreCase));
             if(File.Exists(path)&&prior!=null&&Engine.HashFile(path)!=prior.Hash)throw new IOException(L.T("Archivo modificado: ")+pair.Key);
-            if(prior==null&&File.Exists(path)&&pair.Key!="obs-playing-next.dll"&&pair.Key!="obs-playing-db.dll"&&pair.Key!="playing-qt-plugins\\tls\\qschannelbackend.dll"&&Engine.HashFile(path)!=Engine.Hash(pair.Value))throw new IOException(L.T("Destino ocupado por un archivo ajeno: ")+pair.Key);
+            if(prior==null&&File.Exists(path)&&!Engine.RecoverableOrphan(pair.Key,path)&&pair.Key!="obs-playing-next.dll"&&pair.Key!="obs-playing-db.dll"&&pair.Key!="playing-qt-plugins\\tls\\qschannelbackend.dll"&&Engine.HashFile(path)!=Engine.Hash(pair.Value))throw new IOException(L.T("Destino ocupado por un archivo ajeno: ")+pair.Key);
         }
         byte[] previous=File.Exists(statePath)?File.ReadAllBytes(statePath):null;
         var state=new ModernState{Target=root,ObsRoot=obs};if(old!=null)state.Migrated.AddRange(old.Migrated);
@@ -104,7 +104,7 @@ internal static class ModernInstaller {
         try{
             int count=0;
             foreach(var pair in payload){string path=Engine.Child(root,pair.Key);byte[] before=File.Exists(path)?File.ReadAllBytes(path):null;undo.Add(new KeyValuePair<string,byte[]>(path,before));var prior=old==null?null:old.Files.FirstOrDefault(f=>String.Equals(f.Path,pair.Key,StringComparison.OrdinalIgnoreCase));string original=prior==null?null:prior.Original,hash=prior==null?null:prior.OriginalHash;
-                if(before!=null){string backup=generation+"\\payload\\"+pair.Key;Engine.Atomic(Engine.Child(setup,backup),before);if(prior==null){original=backup;hash=Engine.Hash(before);}}
+                if(before!=null){string backup=generation+"\\payload\\"+pair.Key;Engine.Atomic(Engine.Child(setup,backup),before);if(Engine.HashFile(Engine.Child(setup,backup))!=Engine.Hash(before))throw new IOException("Backup checksum mismatch");if(prior==null){original=backup;hash=Engine.Hash(before);}}
                 Engine.Atomic(path,pair.Value);if(Engine.HashFile(path)!=Engine.Hash(pair.Value))throw new IOException(L.T("Checksum de escritura incorrecto"));
                 state.Files.Add(new OwnedFile{Path=pair.Key,Hash=Engine.Hash(pair.Value),Original=original,OriginalHash=hash});if(failAfter>0&&++count==failAfter)throw new IOException("Injected rollback test");
             }

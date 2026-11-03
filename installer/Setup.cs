@@ -16,14 +16,15 @@ using System.Runtime.InteropServices;
 [assembly: AssemblyTitle("OBS Playing NEXUS Setup")]
 [assembly: AssemblyProduct("OBS Playing NEXUS")]
 [assembly: AssemblyCompany("OBS NEXUS / DjEmiMas")]
-[assembly: AssemblyVersion("1.1.0.0")]
-[assembly: AssemblyFileVersion("1.1.0.0")]
-[assembly: AssemblyInformationalVersion("1.1.0")]
+[assembly: System.Runtime.Versioning.TargetFramework(".NETFramework,Version=v4.8")]
+[assembly: AssemblyVersion("1.1.3.0")]
+[assembly: AssemblyFileVersion("1.1.3.0")]
+[assembly: AssemblyInformationalVersion("1.1.3")]
 
 internal sealed class OwnedFile { public string Path; public string Hash; public string Original; public string OriginalHash; }
-internal sealed class InstallState { public string Product="OBSPlayingNext"; public string Version="1.1.0"; public string Role; public string Target; public string DesktopPath,DesktopHash,DesktopOriginal,DesktopOriginalHash; public List<OwnedFile> Files=new List<OwnedFile>(); }
+internal sealed class InstallState { public string Product="OBSPlayingNext"; public string Version=Engine.Version; public string Role; public string Target; public string DesktopPath,DesktopHash,DesktopOriginal,DesktopOriginalHash; public List<OwnedFile> Files=new List<OwnedFile>(); }
 internal static class Engine {
-    internal const string Version="1.1.0";
+    internal const string Version="1.1.3";
     internal static string DesktopRoot=Environment.GetFolderPath(Environment.SpecialFolder.DesktopDirectory);
     internal static void Shortcut(string destination,string target){Safe(destination);Directory.CreateDirectory(Path.GetDirectoryName(destination));object shell=null,link=null;try{shell=Activator.CreateInstance(Type.GetTypeFromProgID("WScript.Shell",true));link=shell.GetType().InvokeMember("CreateShortcut",BindingFlags.InvokeMethod,null,shell,new object[]{destination});foreach(var pair in new[]{new[]{"TargetPath",Child(target,"obs-playing-companion.exe")},new[]{"WorkingDirectory",target},new[]{"IconLocation",Child(target,"obs-playing-companion.exe")+",0"},new[]{"Description","OBS Playing Companion"}})link.GetType().InvokeMember(pair[0],BindingFlags.SetProperty,null,link,new object[]{pair[1]});link.GetType().InvokeMember("Save",BindingFlags.InvokeMethod,null,link,null);}finally{if(link!=null)Marshal.FinalReleaseComObject(link);if(shell!=null)Marshal.FinalReleaseComObject(shell);}}
     internal static readonly JavaScriptSerializer Json=new JavaScriptSerializer { MaxJsonLength=64*1024*1024 };
@@ -59,6 +60,20 @@ internal static class Engine {
     }
     result[role=="plugin"?"data\\obs-plugins\\obs-playing-next\\GUIA.txt":"GUIA.txt"]=Encoding.UTF8.GetBytes("OBS Playing NEXUS "+Version+L.T("\r\nGuía con imágenes: ")+(role=="plugin"?"distribution/docs/companion/README.html":"docs/companion/README.html")+L.T("\r\nPlugin en PC streaming; Companion solo en PC DJ. También funciona localmente sin Companion.\r\nEn el PC DJ pulsa Conectar con OBS. En la fuente de OBS pulsa Conectar Companion.\r\nConfirma la identidad y acepta la solicitud en Companion. Lectura y envio automaticos.\r\nPara este asistente, actualiza plugin y Companion a esta versión.\r\nNo se modifican escenas ni perfiles. Windows limpio y certificación LAN completa pendientes.\r\nInstalación sin firma digital. Conserva fuentes/licencias incluidas.\r\n"));
     return result;}
+    // A failed older install can leave its generated guide without state.json.
+    // Recover only this known product document; all other unowned files still refuse.
+    internal static bool RecoverableGuide(string relative,string path){
+        if(!String.Equals(relative,"data\\GUIA.txt",StringComparison.OrdinalIgnoreCase)&&!String.Equals(relative,"data\\obs-plugins\\obs-playing-next\\GUIA.txt",StringComparison.OrdinalIgnoreCase)&&!String.Equals(relative,"GUIA.txt",StringComparison.OrdinalIgnoreCase))return false;
+        if(new FileInfo(path).Length>65536)return false;
+        return File.ReadAllText(path,new UTF8Encoding(false,true)).StartsWith("OBS Playing NEXUS ",StringComparison.Ordinal);
+    }
+    internal static bool RecoverableOrphan(string relative,string path){
+        if(RecoverableGuide(relative,path))return true;
+        string hash=HashFile(path);
+        if(RecoveryHashes.Contains(relative,hash))return true;
+        bool self=String.Equals(relative,"setup\\Uninstall.exe",StringComparison.OrdinalIgnoreCase)||String.Equals(relative,"data\\obs-plugins\\obs-playing-next\\setup\\Uninstall.exe",StringComparison.OrdinalIgnoreCase);
+        return self&&hash==HashFile(Assembly.GetExecutingAssembly().Location);
+    }
     internal static bool NeedsQt66(string target){
         string qt=Child(target,"bin/64bit/Qt6Core.dll");
         if(File.Exists(qt)){var v=FileVersionInfo.GetVersionInfo(qt);return v.FileMajorPart==6&&v.FileMinorPart<8;}
@@ -78,7 +93,7 @@ internal static class Engine {
     internal static void Install(string role,string target,bool registry,int failAfter=0){using(var gate=new System.Threading.Mutex(false,"Local\\OBSPlayingNext-"+Hash(Encoding.UTF8.GetBytes(Full(target).ToUpperInvariant())))){bool locked=false;try{try{locked=gate.WaitOne(0);}catch(System.Threading.AbandonedMutexException){locked=true;}if(!locked)throw new IOException(L.T("Otra instalación está utilizando esta carpeta."));InstallCore(role,target,registry,failAfter);}finally{if(locked)gate.ReleaseMutex();}}}
     internal static void InstallCore(string role,string target,bool registry,int failAfter){if(role=="plugin"&&ModernInstaller.Applies(target)){ModernInstaller.Install(target,registry,failAfter);return;}target=Full(target);Validate(role,target);Closed(role);string root=StateRoot(role,target);var old=ReadState(role,target);var payload=PayloadFor(role,target);string selfRelative=role=="plugin"?"data\\obs-plugins\\obs-playing-next\\setup\\Uninstall.exe":"setup\\Uninstall.exe";payload[selfRelative]=File.ReadAllBytes(Assembly.GetExecutingAssembly().Location);
         var state=new InstallState{Role=role,Target=target};string generation="backups\\"+DateTime.UtcNow.ToString("yyyyMMdd-HHmmss")+"-"+Guid.NewGuid().ToString("N");var undo=new List<KeyValuePair<string,byte[]>>();
-        foreach(var pair in payload){string path=Child(target,pair.Key);var prior=old==null?null:old.Files.FirstOrDefault(f=>String.Equals(f.Path,pair.Key,StringComparison.OrdinalIgnoreCase));if(File.Exists(path)&&prior!=null&&HashFile(path)!=prior.Hash)throw new IOException(L.T("Archivo modificado: ")+pair.Key+L.T(". No se sobrescribirá."));if(prior==null&&File.Exists(path)&&!pair.Key.EndsWith("obs-playing-db.dll",StringComparison.OrdinalIgnoreCase)&&!pair.Key.EndsWith("obs-playing-next.dll",StringComparison.OrdinalIgnoreCase)&&!pair.Key.EndsWith("qschannelbackend.dll",StringComparison.OrdinalIgnoreCase))throw new IOException(L.T("Destino ocupado por un archivo ajeno: ")+pair.Key);}
+        foreach(var pair in payload){string path=Child(target,pair.Key);var prior=old==null?null:old.Files.FirstOrDefault(f=>String.Equals(f.Path,pair.Key,StringComparison.OrdinalIgnoreCase));if(File.Exists(path)&&prior!=null&&HashFile(path)!=prior.Hash)throw new IOException(L.T("Archivo modificado: ")+pair.Key+L.T(". No se sobrescribirá."));if(prior==null&&File.Exists(path)&&!RecoverableOrphan(pair.Key,path)&&!pair.Key.EndsWith("obs-playing-db.dll",StringComparison.OrdinalIgnoreCase)&&!pair.Key.EndsWith("obs-playing-next.dll",StringComparison.OrdinalIgnoreCase)&&!pair.Key.EndsWith("qschannelbackend.dll",StringComparison.OrdinalIgnoreCase))throw new IOException(L.T("Destino ocupado por un archivo ajeno: ")+pair.Key);}
         // Backups are retained, including former installed versions. Nothing touches OBS scenes.
         byte[] oldState=File.Exists(Child(root,"state.json"))?File.ReadAllBytes(Child(root,"state.json")):null;
         try{int count=0;foreach(var pair in payload){string path=Child(target,pair.Key);byte[] before=File.Exists(path)?File.ReadAllBytes(path):null;undo.Add(new KeyValuePair<string,byte[]>(path,before));var prior=old==null?null:old.Files.FirstOrDefault(f=>String.Equals(f.Path,pair.Key,StringComparison.OrdinalIgnoreCase));string original=prior==null?null:prior.Original;string originalHash=prior==null?null:prior.OriginalHash;if(before!=null){string backup=generation+"\\"+pair.Key;Atomic(Child(root,backup),before);if(prior==null){original=backup;originalHash=Hash(before);}}Atomic(path,pair.Value);if(HashFile(path)!=Hash(pair.Value))throw new IOException(L.T("Checksum de escritura incorrecto"));state.Files.Add(new OwnedFile{Path=pair.Key,Hash=Hash(pair.Value),Original=original,OriginalHash=originalHash});if(failAfter>0&&++count==failAfter)throw new IOException("Injected rollback test");}
