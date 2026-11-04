@@ -1,5 +1,5 @@
 cmake_minimum_required(VERSION 3.28)
-project(OBSPlayingNextCore VERSION 1.1.0 LANGUAGES CXX)
+project(OBSPlayingNextCore VERSION 1.1.4 LANGUAGES CXX)
 
 if(WIN32 AND NOT CMAKE_SIZEOF_VOID_P EQUAL 8)
   message(FATAL_ERROR "OBS Playing Next supports Windows x64 only.")

@@ -71,6 +71,12 @@ int main() {
         text(Topic::Title, 0, std::string("\xff", 1), 14); check(state.read(15).issue == StateIssue::InvalidMetadata);
         text(Topic::Title, 0, "", 15); check(waiting(state.read(16)));
         state.clear(); event(Topic::Crossfader, 0, .5); check(waiting(state.read(20))); // Matches Lua status-only case.
+        state.clear();text(Topic::Title,0,"Countdown",40);text(Topic::Artist,0,"Artist",40);
+        Event remaining;remaining.topic=Topic::Playhead;remaining.deck=0;remaining.values={291895,1,124};
+        check(state.apply(remaining,40));check(state.read(40.2).deck==1u);
+        remaining.values[0]=267189;check(state.apply(remaining,40.5));check(state.read(40.7).deck==1u);
+        remaining.values={267000,-1,124};check(state.apply(remaining,40.8));check(state.read(41).deck==1u);
+        remaining.values={266000,0,124};check(state.apply(remaining,41.1));check(waiting(state.read(41.3)));
         std::cout << checks << " Serato state checks; decoded fixtures only, no transport/provider\n"; return 0;
     } catch (const std::exception &error) { std::cerr << error.what() << '\n'; return 1; }
 }

@@ -28,6 +28,27 @@ int main() {
             fixture.master(0); check(ready(reader, 3, 1).deck == 1u); // Manual remains independent of MASTER.
             fixture.text(fixture.texts[1], ""); check(!ready(reader, 3, 2).observation->metadata);
         }
+        // The affected 7.2.19 report has 218 plausible decreasing samples,
+        // 291895 -> 267189 ms. Both display directions must admit playback.
+        for (const bool legacy : {false, true}) for (const unsigned shift : {0u, 8u, 24u}) {
+            RekordboxFixture countdown(shift, legacy);
+            countdown.put<std::int32_t>(countdown.positions[0], 291895);
+            MemoryReader r(countdown, countdown.base(), legacy ? "6.8.7.0" : "7.2.19.0");
+            check(!ready(r, 1).deck);
+            countdown.put<std::int32_t>(countdown.positions[0], 291781); check(!ready(r, 1.101).deck);
+            countdown.put<std::int32_t>(countdown.positions[0], 291667); check(ready(r, 1.202).deck == 1u);
+            check(ready(r, 1.45).deck == 1u); check(!ready(r, 1.95).deck); // Pause still expires.
+            countdown.put<std::int32_t>(countdown.positions[0], 10000); check(!ready(r, 2.1).deck); // Backward seek.
+            check(!ready(r, 2.4).deck); // Loaded after seek is not playing.
+            countdown.put<std::int32_t>(countdown.positions[0], 10200); check(!ready(r, 2.6).deck);
+            countdown.put<std::int32_t>(countdown.positions[0], 10100); check(!ready(r, 2.8).deck); // Direction jitter.
+            countdown.put<std::int32_t>(countdown.positions[0], 10300); check(!ready(r, 3.0).deck);
+            countdown.put<std::int32_t>(countdown.positions[0], 10500); check(ready(r, 3.2).deck == 1u);
+            countdown.text(countdown.texts[0], "Title: Another song\nArtist: Name\nAlbum: Album");
+            countdown.put<std::int32_t>(countdown.positions[0], 10700); check(!ready(r, 3.4).deck); // Track change resets admission.
+            countdown.put<std::int32_t>(countdown.positions[0], 10900); check(!ready(r, 3.6).deck);
+            countdown.put<std::int32_t>(countdown.positions[0], 11100); check(ready(r, 3.8).deck == 1u);
+        }
         RekordboxFixture fixture; MemoryReader reader(fixture, fixture.base(), "7.2.18.0"); check(ready(reader, 1, 0).deck == 1u);
         unsigned hits = 0; fixture.hook = [&](std::uint64_t address) { if (address == fixture.base() + fixture.masters[0] && ++hits == 2) fixture.put<std::uint64_t>(fixture.masters[0], 0); };
         const std::atomic<bool> stop{false}; check(reader.read(2, stop, 0).issue == ReadIssue::ChangedSnapshot);

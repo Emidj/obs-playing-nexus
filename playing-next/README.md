@@ -1,3 +1,11 @@
+# OBS Playing NEXUS 1.1.4
+
+4 de noviembre de 2026. Corrige la detección automática de Rekordbox con contador
+descendente, tanto en la fuente nativa como en Companion 1.1.4. Se mantienen
+los límites de velocidad, pausa y cambios de canción. VirtualDJ usa el estado
+playing; Traktor y Serato usan la magnitud de la velocidad, sin depender del
+sentido del contador. Sus regresiones de reproducción y pausa han sido verificadas.
+[Notas 1.1.4](RELEASE-1.1.4.md). Conserva la recuperación del instalador 1.1.3.
 # OBS Playing NEXUS 1.1.0
 
 28 de octubre de 2026. Ajustes agrupados y un instalador que detecta OBS 31/32/33.

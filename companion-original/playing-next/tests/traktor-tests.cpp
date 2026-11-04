@@ -52,6 +52,9 @@ void contract(){
     Fixture memory;MemoryReader reader(memory,Fixture::module,verifiedVersion);auto first=frame(reader);check(first.issue==Issue::None,"Traktor frame discovery");check(memory.queries>0,"No address-space query");
     check(first.frame.decks[0].track->title=="Track 1"&&first.frame.decks[0].track->artist==u8"Björk — 宇多田","UTF8 metadata");
     auto chosen=select(first.frame);check(chosen.deck==1u&&chosen.observation.playback==playing::core::Playback::Playing,"Master A selection");
+    memory.put(Fixture::deck(0)+312,-1.0);check(select(frame(reader).frame).deck==1u,"Negative playback rate remains playing");
+    memory.put(Fixture::deck(0)+312,0.0);check(!select(frame(reader).frame).observation.metadata,"Stopped rate never treated as reverse playback");
+    memory.put(Fixture::deck(0)+312,1.0);check(select(frame(reader).frame).deck==1u,"Forward playback resumes after reverse and pause");
     const auto q=memory.queries;check(frame(reader).issue==Issue::None&&q==memory.queries,"Discovery repeated after caching");
     memory.put(Fixture::deck(1)+312,1.0);memory.put(Fixture::clock+16,Fixture::transport(1));auto second=frame(reader);chosen=select(second.frame,1);check(chosen.deck==2u&&chosen.observation.metadata->title=="Track 2","Master B did not replace A");
     auto noMaster=second.frame;noMaster.master=0;check(select(noMaster).issue==Issue::Ambiguous,"Invented winner with two playing decks");check(select(noMaster,1).deck==1u,"Previous valid deck lost without master");

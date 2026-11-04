@@ -46,7 +46,7 @@ struct MemoryReader::Impl {
     struct Section { std::uint32_t rva, size; }; std::vector<Section> sections;
     bool initialized = false, finished = false;
     std::size_t section = 0, chunkOffset = 0, slot = 0; std::string chunk;
-    struct Activity { std::string identity; std::optional<std::int32_t> position; double time = 0; unsigned hits = 0; bool active = false; std::optional<double> lastMotion; };
+    struct Activity { std::string identity; std::optional<std::int32_t> position; double time = 0; unsigned hits = 0; int direction = 0; bool active = false; std::optional<double> lastMotion; };
     std::array<Activity, 4> activity{}; std::optional<unsigned> selected;
     struct Deck { std::optional<core::Metadata> track; std::optional<std::int32_t> position; std::uint64_t core = 0; bool master = false; std::uint64_t proofAddress = 0; std::string proof; };
     Impl(virtualdj::Memory &m, std::uint64_t base, std::string v) : memory(m), module(base), version(std::move(v)) {}
@@ -181,7 +181,16 @@ struct MemoryReader::Impl {
                     if (dt >= 0 && dt < .1) next = previous;
                     else if (dt > 0 && dt <= 2) {
                         const auto delta = static_cast<std::int64_t>(*next.position) - *previous.position;
-                        if (delta >= 10 && delta <= dt * 4000 + 250) { next.hits = std::min(2u, previous.hits + 1); next.lastMotion = now; next.active = previous.active || next.hits >= 2; }
+                        // Rekordbox exposes elapsed OR remaining milliseconds here.
+                        // Require two plausible steps in the same direction; a
+                        // countdown is motion, while a seek or alternating jitter
+                        // still cannot admit a merely loaded track.
+                        const auto distance = delta < 0 ? -delta : delta;
+                        if (distance >= 10 && distance <= dt * 4000 + 250) {
+                            next.direction = delta > 0 ? 1 : -1;
+                            next.hits = previous.direction == next.direction ? std::min(2u, previous.hits + 1) : 1u;
+                            next.lastMotion = now; next.active = previous.active || next.hits >= 2;
+                        }
                         else { next.lastMotion = previous.lastMotion; next.active = previous.active && previous.lastMotion && now - *previous.lastMotion < .65; }
                     }
                 }
