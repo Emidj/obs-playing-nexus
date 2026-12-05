@@ -1,6 +1,6 @@
 param(
     [string]$BuildRoot='work/core-phase08h-build',
-    [string]$QtRoot='C:/NEXUS-Dependencies/OBS Twitch alerts/OBS Twitch Overlays/.deps/obs-deps-qt6-2025-07-11-x64',
+    [string]$QtRoot='C:/Users/Example/Desktop/OBS Twitch alerts/OBS Twitch Overlays/.deps/obs-deps-qt6-2025-07-11-x64',
     [string]$CrtRoot='C:/BuildTools/VC/Redist/MSVC/14.44.35112/x64/Microsoft.VC143.CRT',
     [string]$SourcesRoot='work/phase08j-sources',
     [string]$OutputRoot='work/phase08j-portable'
@@ -71,7 +71,7 @@ Microsoft runtime DLLs remain unmodified proprietary redistributables from
 VC/Redist/MSVC/14.44.35112/x64/Microsoft.VC143.CRT; UCRT is supplied by Windows.
 https://learn.microsoft.com/en-us/visualstudio/releases/2022/redistribution
 Do not redistribute a user's profile.pcs: DPAPI binds it to that Windows user.
-These sources accompany OBS Playing NEXUS 1.1.4. The shipping installer is
+These sources accompany OBS Playing NEXUS 1.1.5. The shipping installer is
 provided separately; see docs/RELEASE-1.0.0.md for validation scope.
 '@ | Set-Content -LiteralPath (Join-Path $package 'source/REBUILD.txt') -Encoding utf8
 $manifest=Get-ChildItem -LiteralPath $package -File -Recurse | ForEach-Object {[pscustomobject]@{Path=$_.FullName.Substring($package.Length+1).Replace('\','/');Bytes=$_.Length;SHA256=(Get-FileHash -LiteralPath $_.FullName).Hash}}

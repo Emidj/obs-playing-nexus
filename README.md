@@ -1,16 +1,15 @@
-# OBS Playing NEXUS 1.1.4
+# OBS Playing NEXUS 1.1.5
 
-Native OBS Studio plugin and Windows x64 DJ Companion for displaying now-playing information. Companion sends track text and artwork to the streaming PC over TLS. **1.1.4 is the official stable release.**
+Native OBS Studio plugin and Windows x64 DJ Companion for displaying now-playing information. Companion sends track text and artwork to the streaming PC over TLS. **1.1.5 is the official stable release.**
 
 Includes 23 original designs. Compatibility depends on the version and state of VirtualDJ, rekordbox, Serato or Traktor; track information does not measure the audible output of an external mixer.
 
 ## Changes
 
-- Fixes Rekordbox automatic track detection when its validated playback counter decreases, as with remaining-time/countdown representations. The previous reader required forward progress and could remain Waiting despite playback and readable metadata.
-- Accepts two successive plausible counter steps in either consistent direction. Retains speed/jump limits, minimum sampling interval, pause expiry, track-change reset and MASTER snapshot validation. A loaded track without movement is not treated as playing.
-- Applies the same reader correction to the OBS source and Companion. No guessed field offsets, antivirus exclusions, process writes or new administrator requirement are introduced by the reader fix.
-- VirtualDJ continues using its explicit playing flag; Traktor and Serato retain their absolute-rate selection. Regression coverage now includes decreasing position, negative rate and pause where applicable.
-- Preserves the incomplete-install recovery and long-path corrections from 1.1.3. Existing scenes, settings and presets remain preserved.
+- Fixes automatic track detection in Rekordbox 7.3 when an empty deck has an uninitialized MASTER value. Empty decks cannot invalidate valid playing decks; loaded decks retain strict validation.
+- Applies the reader fix to both the native OBS plugin and Companion 1.1.5. Rekordbox 7.3.0.0 was already accepted by the version gate.
+- Fixes the initial 1.1.5 installer's “Invalid record” error when upgrading from 1.1.4. The final package retains the prior release document required by its ownership record, without weakening file validation.
+- Preserves scenes, profiles, presets and installer recovery from previous releases.
 
 ## Preview
 
@@ -24,7 +23,7 @@ Includes 23 original designs. Compatibility depends on the version and state of 
 
 ## Installation
 
-Download the [official 1.1.0 installer](https://github.com/Emidj/obs-playing-nexus/releases/tag/v1.1.4). Close OBS and Companion before updating. Choose the OBS plugin on the streaming PC and Companion on the DJ PC. Installation into Program Files may request administrator permission. The package updates the OBS plugin to 1.1.0 and retains the stable Companion 1.0.0 binary.
+Download the [official 1.1.5 installer](https://github.com/Emidj/obs-playing-nexus/releases/tag/v1.1.5). Close OBS and Companion before updating. Choose the OBS plugin on the streaming PC and Companion on the DJ PC. Update both components to 1.1.5. You do not need to uninstall 1.1.4 first. Run Rekordbox and OBS normally under the same Windows account; an elevated Rekordbox process can deny a normal OBS process read access.
 
 Read the [English illustrated guide](playing-next/docs/companion/README.en.md) or the [Spanish guide](playing-next/docs/companion/README.md). The installer includes uninstallation and preserves backups of replaced versions.
 
@@ -34,7 +33,7 @@ The installer is unsigned. Compare its SHA256 with the release manifest.
 
 See [REBUILD.txt](REBUILD.txt), [technical documentation](playing-next/README.md) and [publication audit](PUBLICATION-AUDIT.md). Building requires Windows x64, Visual Studio 2022 C++, CMake 3.28 or later and compatible Qt/OBS SDKs. Existing recipes contain paths from the original development environment; a clean Windows build has not been verified.
 
-The corresponding 1.1.4 sources include the shared engine in `shared/`, Qt sources, recipes, patches and SBOM. Original Qt archives are distributed in the complete Sources ZIP alongside the installer; they must remain in the release even though they are excluded from Git history.
+The corresponding 1.1.5 sources include the shared engine in `shared/`, Qt sources, recipes, patches and SBOM. Original Qt archives are distributed in the complete Sources ZIP alongside the installer; they must remain in the release even though they are excluded from Git history.
 
 ## Licenses
 
@@ -76,3 +75,9 @@ Packaging/runtime evidence records 101 modern installer migration/rollback/unins
 
 The affected Rekordbox diagnostic report motivated the correction, and controlled tests reproduce its decreasing-counter behavior. **Playback, track changes and pause still need confirmation on the affected PC after installing 1.1.4.** No new real VirtualDJ, Traktor or Serato sessions, physical two-PC validation or prolonged broadcast were performed for publication. Failed preliminary test/build attempts are not counted as passes. No habitual OBS installation was modified for publication.
 
+
+## 1.1.5 validation and limits
+
+Live read-only tests with Rekordbox 7.3.0.0 recovered deck 1 and then deck 2 after the user changed tracks. Development checks: 204 reader checks, 76 worker checks, 102 final installer checks with migration from 1.1.4, and direct 1.1.4 upgrade/reinstall/uninstall/foreign-file preservation in OBS 33 standard, OBS 33 portable, OBS 32 legacy and Companion. The initial package's failure was reproduced before correction.
+
+The native and Companion binaries are unchanged between the first and final 1.1.5 installer builds. Those binaries passed isolated OBS 33.0.1 discovery/render/normal shutdown and 60 installed Companion lifecycle checks. This is not a new broadcast, clean-Windows certification, physical two-PC test or certification of every Rekordbox/OBS build. Previous validation retains its documented scope. No habitual OBS installation was changed for publication.

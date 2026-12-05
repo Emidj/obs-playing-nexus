@@ -1,3 +1,8 @@
+# OBS Playing NEXUS 1.1.5
+
+Rekordbox 7.3 empty-deck compatibility and corrected upgrade packaging from 1.1.4.
+See [release notes](RELEASE-1.1.5.md) and the root README for validation and limits.
+
 # OBS Playing NEXUS 1.1.4
 
 4 de noviembre de 2026. Corrige la detección automática de Rekordbox con contador

@@ -12,7 +12,7 @@ Read ready(MemoryReader &reader, double now, std::optional<unsigned> manual = {}
 int main() {
     unsigned checks = 0; auto check = [&](bool ok) { if (!ok) throw std::runtime_error("check " + std::to_string(checks + 1)); ++checks; };
     try {
-        check(acceptsVersion("6.8.7.0")); check(acceptsVersion("7.2.19.0")); check(!acceptsVersion("8.0.0.0")); check(!acceptsVersion("7.2.19")); check(!acceptsVersion("7..19.0"));
+        check(acceptsVersion("6.8.7.0")); check(acceptsVersion("7.2.19.0")); check(acceptsVersion("7.3.0.0")); check(!acceptsVersion("8.0.0.0")); check(!acceptsVersion("7.2.19")); check(!acceptsVersion("7..19.0"));
         check(parseLabels(u8"Título: New: Mix\nArtista: Björk\nÁlbum: Disco")->title == "New: Mix");
         check(parseLabels("Title: Song\r\nArtist: \r\nAlbum: ")->artist.empty());
         check(!parseLabels("Title:bad: Song\nArtist: A\nAlbum: B")); check(!parseLabels("Title: \nArtist: A\nAlbum: B"));
@@ -48,6 +48,19 @@ int main() {
             countdown.put<std::int32_t>(countdown.positions[0], 10700); check(!ready(r, 3.4).deck); // Track change resets admission.
             countdown.put<std::int32_t>(countdown.positions[0], 10900); check(!ready(r, 3.6).deck);
             countdown.put<std::int32_t>(countdown.positions[0], 11100); check(ready(r, 3.8).deck == 1u);
+        }
+        {
+            RekordboxFixture emptyDeck;
+            emptyDeck.text(emptyDeck.texts[3], "");
+            emptyDeck.put<std::uint64_t>(emptyDeck.masters[3], 0x12345678);
+            MemoryReader r(emptyDeck, emptyDeck.base(), "7.3.0.0");
+            check(ready(r, 1, 0).deck == 1u);
+            check(!ready(r, 1).deck);
+            emptyDeck.put<std::int32_t>(emptyDeck.positions[0], 200); check(!ready(r, 1.2).deck);
+            emptyDeck.put<std::int32_t>(emptyDeck.positions[0], 400); check(ready(r, 1.4).deck == 1u);
+            check(!ready(r, 2.2).deck); // Empty MASTER does not bypass pause.
+            emptyDeck.text(emptyDeck.texts[3], "Title: Loaded\nArtist: Artist\nAlbum: Album");
+            check(ready(r, 2.4).issue == ReadIssue::Unavailable); // Loaded invalid MASTER still rejected.
         }
         RekordboxFixture fixture; MemoryReader reader(fixture, fixture.base(), "7.2.18.0"); check(ready(reader, 1, 0).deck == 1u);
         unsigned hits = 0; fixture.hook = [&](std::uint64_t address) { if (address == fixture.base() + fixture.masters[0] && ++hits == 2) fixture.put<std::uint64_t>(fixture.masters[0], 0); };

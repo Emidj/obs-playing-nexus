@@ -166,10 +166,14 @@ struct MemoryReader::Impl {
             const auto position = bytes(deck.core + 0x20, 4);
             if (position.size() == 4) { const auto bits = u32(position, 0); std::int32_t value = 0; std::memcpy(&value, &bits, 4); if (value >= -3600000 && value <= 604800000) deck.position = value; }
             deck.track = track(views[i]);
+            // Empty decks can retain an uninitialized MASTER value (observed
+            // in 7.3). They cannot be selected and must not invalidate loaded
+            // decks. Keep strict widget/position/MASTER validation for tracks.
+            if (!deck.track) continue;
             if (!widget || !master(panel, widget, deck) || (!manual && deck.track && !deck.position)) return {ReadIssue::Unavailable, {}, {}};
             if (deck.master) { ++masters; chosen = i + 1; }
         }
-        for (const auto &deck : decks) if (bytes(deck.proofAddress, deck.proof.size()) != deck.proof) return {ReadIssue::ChangedSnapshot, {}, {}};
+        for (const auto &deck : decks) if (!deck.proof.empty() && bytes(deck.proofAddress, deck.proof.size()) != deck.proof) return {ReadIssue::ChangedSnapshot, {}, {}};
         if (masters > 1) return {ReadIssue::AmbiguousMaster, {}, {}};
         if (!manual) {
             std::array<bool, 4> active{};
