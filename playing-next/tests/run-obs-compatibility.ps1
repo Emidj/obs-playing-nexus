@@ -2,7 +2,7 @@ param([string]$EvidencePrefix='phase25')
 $ErrorActionPreference='Stop'
 if($EvidencePrefix -notmatch '^[a-zA-Z0-9.-]+$'){throw 'Invalid evidence prefix'}
 $workspace=Split-Path (Split-Path $PSScriptRoot -Parent) -Parent
-$node='C:/NEXUS-Development/.cache/codex-runtimes/codex-primary-runtime/dependencies/node/bin/node.exe'
+$node='C:/Users/emidj/.cache/codex-runtimes/codex-primary-runtime/dependencies/node/bin/node.exe'
 $rows=@()
 $dll=Join-Path $workspace 'work/core-phase08h-build/RelWithDebInfo/obs-playing-next.dll'
 $sha=(Get-FileHash -LiteralPath $dll).Hash

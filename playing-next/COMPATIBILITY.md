@@ -1,3 +1,33 @@
+# Nuevos estilos — matriz de desarrollo, 6 de diciembre de 2026
+
+PASS en OBS 31.1.2, 32.0.0, 32.0.4, 32.1.2 y 32.2.2 Windows x64, D3D11 SDR.
+Los 18 estilos EDGE/ANALOG/AURA pasan geometría, portadas y texto; los 23 NORMAL
+y tres aliases conservan su catálogo y transiciones. Tres representantes pasan
+tono, luz y movimiento por reloj de vídeo. La misma DLL final sin diagnósticos
+carga y cierra normalmente en los cinco runtimes. No equivale a certificar todos
+los builds 31.x/32.x, otras GPU, dos PCs físicos ni estabilidad prolongada.
+Informe y hashes: `outputs/OBS-Playing-Nuevos-Estilos-Compatibilidad-20261206.md`.
+El instalador publicado 1.1.5 y el OBS habitual permanecen sin cambios.
+
+# Actualización de desarrollo — portadas y Companion,5 de diciembre de2026
+
+El caso de portadas duplicadas detectado enRekordbox6.8.8 está corregido en desarrollo:
+se exige equivalencia exacta de todas las imágenes y se rechazan conflictos.
+El tema real que fallaba ya muestra portada enOBS33.0.1 aislado. Companion pasa9
+suites/460 comprobaciones locales,sin cambios en vinculación/transporte respecto
+a1.1.5. Informes:outputs/OBS-Playing-Rekordbox-Portadas-Duplicadas-20261205.md y
+outputs/OBS-Playing-Companion-Revision-20261205.md. El instalador publicado1.1.5
+no incluye aún esta corrección. Las notas siguientes conservan el estado anterior.
+
+# Rekordbox6.8.8 — 5 de diciembre de2026
+
+Comprobación real de6.8.8.0 Windows x64: título/artista y reproducciónPASS; primera
+portada real renderizada en OBS33.0.1 aislado. Lector idéntico al publicado1.1.5.
+Limitación encontrada en portadas de temas duplicados,independiente de la versión:
+dos coincidencias se rechazan incluso si sus imágenes son idénticas. No se da por
+cerrado el cambio continuo de portada. Informe:
+`outputs/OBS-Playing-Rekordbox-6.8.8-20261205.md`. Sin nuevo instalador.
+
 # Instalador adaptativo 1.1.0 — 28 de octubre de 2026
 
 La 1.1.0 admite las ramas OBS 31.x, 32.x y 33.x Windows x64. Detecta la versión y

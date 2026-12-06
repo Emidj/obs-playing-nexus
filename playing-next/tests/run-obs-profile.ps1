@@ -16,7 +16,7 @@ $luaName=if($Latency){'obs-profile-latency.lua'}else{'obs-profile.lua'}
 Copy-Item -LiteralPath (Join-Path $PSScriptRoot $luaName) -Destination $destination
 if($Latency){[IO.File]::WriteAllText((Join-Path $destination 'latency-count.txt'),[string]$LatencySamples)}
 $tls=Join-Path $destination 'playing-qt-plugins/tls';New-Item -ItemType Directory -Path $tls -Force|Out-Null
-Copy-Item -LiteralPath 'C:/NEXUS-Dependencies/OBS Twitch alerts/OBS Twitch Overlays/.deps/obs-deps-qt6-2025-07-11-x64/plugins/tls/qschannelbackend.dll' -Destination $tls
+Copy-Item -LiteralPath 'C:/Users/emidj/Desktop/OBS Twitch alerts/OBS Twitch Overlays/.deps/obs-deps-qt6-2025-07-11-x64/plugins/tls/qschannelbackend.dll' -Destination $tls
 [IO.File]::WriteAllText((Join-Path $destination 'profile-owned.flag'),'isolated fixture')
 $environment=[ordered]@{OBS=$Version;DllSHA256=(Get-FileHash (Join-Path $destination 'obs-playing-next.dll')).Hash;ProbeSHA256=(Get-FileHash (Join-Path $destination 'playing-obs-profile-probe.dll')).Hash;Cpu=(Get-CimInstance Win32_Processor|Select-Object Name,NumberOfCores,NumberOfLogicalProcessors);Gpu=(Get-CimInstance Win32_VideoController|Select-Object Name,DriverVersion);OS=(Get-CimInstance Win32_OperatingSystem|Select-Object Caption,Version,BuildNumber,TotalVisibleMemorySize);Video='1280x720 60fps D3D11 SDR, RAW NV12 sink, no encoder';PowerPlan=(& powercfg /getactivescheme|Out-String).Trim()}
 [IO.File]::WriteAllText((Join-Path $destination 'environment.json'),($environment|ConvertTo-Json -Depth 6))

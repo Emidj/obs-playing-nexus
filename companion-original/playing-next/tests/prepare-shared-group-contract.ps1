@@ -3,7 +3,7 @@ $ErrorActionPreference='Stop'
 if($Apply -and $Rollback){throw 'Choose apply or rollback'}
 $workspace=(Resolve-Path (Join-Path $PSScriptRoot '../..')).Path
 $folder=Join-Path $workspace 'outputs/phase12h-shared-group-candidate'
-$shared='C:/NEXUS-Dependencies/OBS Twitch alerts/OBS Twitch Overlays'
+$shared='C:/Users/emidj/Desktop/OBS Twitch alerts/OBS Twitch Overlays'
 $rows=@(Import-Csv (Join-Path $folder 'manifest.csv'))
 $allowed=@('obs-visual-renderer.hpp','obs-visual-renderer.cpp')
 if($rows.Count -ne 2 -or @($rows.File|Sort-Object -Unique).Count -ne 2 -or @($rows|Where-Object{$_.File -notin $allowed}).Count){throw 'Only the two exact renderer files are permitted'}

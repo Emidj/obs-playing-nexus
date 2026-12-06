@@ -1,7 +1,16 @@
+# OBS Playing NEXUS 1.2.0
+
+6 de diciembre de 2026. Añade 18 estilos EDGE, ANALOG y AURA, con fondos
+transparentes, geometría adaptable y animación por reloj de vídeo. Corrige
+las portadas duplicadas de Rekordbox en plugin y Companion.
+[Notas y límites de la 1.2.0](RELEASE-1.2.0.md).
+
 # OBS Playing NEXUS 1.1.5
 
-Rekordbox 7.3 empty-deck compatibility and corrected upgrade packaging from 1.1.4.
-See [release notes](RELEASE-1.1.5.md) and the root README for validation and limits.
+5 de diciembre de 2026. Corrige la lectura automática de Rekordbox 7.3 cuando
+un deck vacío contiene un valor MASTER no inicializado. Cambio compartido por
+la fuente OBS y Companion. Lectura real de título/artista y regresiones verificadas.
+[Notas y límites de la 1.1.5](RELEASE-1.1.5.md).
 
 # OBS Playing NEXUS 1.1.4
 

@@ -7,14 +7,99 @@
 #include <QThread>
 #include <stdexcept>
 #include <climits>
+#include <cmath>
 #include <QPainter>
 #include <QPolygonF>
 #include <QPainterPath>
 #include <QFontMetricsF>
+#include <QLinearGradient>
 #include <map>
 #include <mutex>
 static void initializeProAssets(){Q_INIT_RESOURCE(pro_assets);}
+static void initializeAnalogAssets(){Q_INIT_RESOURCE(analog_assets);}
+static void initializeAuraAssets(){Q_INIT_RESOURCE(aura_assets);}
 namespace playing::visual {
+static void paintCassetteRail(QPainter &p,double right) {
+    QPainterPath ribbon;ribbon.moveTo(170,96);ribbon.lineTo(right-108,96);
+    ribbon.cubicTo(right-83,96,right-65,68,right-37,69);
+    ribbon.cubicTo(right-10,69,right,80,right-10,94);
+    ribbon.cubicTo(right-14,101,right-22,106,right-29,109);
+    ribbon.cubicTo(right-15,94,right-18,77,right-40,77);
+    ribbon.cubicTo(right-64,77,right-81,104,right-108,104);ribbon.lineTo(170,104);ribbon.closeSubpath();
+    QLinearGradient copper(170,0,right-10,0);
+    copper.setColorAt(0,QColor("#8D2F0C"));copper.setColorAt(.22,QColor("#E45D14"));copper.setColorAt(.30,QColor("#FFCE8B"));copper.setColorAt(.36,QColor("#BA3509"));copper.setColorAt(.55,QColor("#EF6D1F"));copper.setColorAt(.63,QColor("#FFE3A0"));copper.setColorAt(.68,QColor("#C8490F"));copper.setColorAt(.82,QColor("#F37826"));copper.setColorAt(1,QColor("#6C1D08"));p.fillPath(ribbon,QBrush(copper));
+    QPainterPath fold;fold.moveTo(right-37,69);fold.cubicTo(right-10,69,right,80,right-10,94);fold.cubicTo(right-14,101,right-22,106,right-29,109);fold.cubicTo(right-15,94,right-18,77,right-40,77);fold.closeSubpath();
+    QLinearGradient turn(right-38,69,right-10,105);turn.setColorAt(0,QColor("#EC8A41"));turn.setColorAt(.32,QColor("#BB4C16"));turn.setColorAt(.72,QColor("#591B09"));turn.setColorAt(1,QColor("#1E0A05"));p.fillPath(fold,QBrush(turn));
+    QPainterPath upper;upper.moveTo(170,96);upper.lineTo(right-108,96);upper.cubicTo(right-83,96,right-65,68,right-37,69);upper.cubicTo(right-10,69,right,80,right-10,94);
+    p.setPen(QPen(QColor(255,182,106,210),.65));p.drawPath(upper);
+    QPainterPath lower;lower.moveTo(170,104);lower.lineTo(right-108,104);lower.cubicTo(right-81,104,right-64,77,right-40,77);
+    p.setPen(QPen(QColor(70,18,4,220),.65));p.drawPath(lower);
+    QLinearGradient depth(0,96,0,104);depth.setColorAt(0,QColor(255,184,105,50));depth.setColorAt(.3,QColor(255,255,255,0));depth.setColorAt(1,QColor(52,12,2,85));p.fillPath(ribbon,QBrush(depth));
+}
+TrackLayout signalRailLayout(TrackLayout layout) {
+    const double scale=std::min(layout.canvas.height()/120.0,layout.canvas.width()/320.0);
+    const auto px=[scale](double value){return int(std::lround(value*scale));};
+    const int left=px(152),right=layout.canvas.width()-px(16);
+    layout.artworkBox=QRect(px(12),px(12),px(96),px(96));
+    layout.title.box=QRect(left,px(16),right-left,px(42));
+    layout.artist.box=QRect(left,px(66),right-left,px(33));
+    return layout;
+}
+TrackLayout duotoneCutLayout(TrackLayout layout) {
+    layout=signalRailLayout(std::move(layout));
+    const double scale=std::min(layout.canvas.height()/120.0,layout.canvas.width()/320.0);
+    // Keep 16 authored pixels inside the most inset edge of each diagonal band.
+    layout.title.box.setRight(layout.canvas.width()-int(std::lround(54*scale))-1);
+    layout.artist.box.setRight(layout.canvas.width()-int(std::lround(75*scale))-1);
+    return layout;
+}
+TrackLayout openCornersLayout(TrackLayout layout) {
+    layout=signalRailLayout(std::move(layout));
+    const double scale=std::min(layout.canvas.height()/120.0,layout.canvas.width()/320.0);
+    layout.artist.box.setRight(layout.canvas.width()-int(std::lround(32*scale))-1);
+    return layout;
+}
+TrackLayout splitCapsuleLayout(TrackLayout layout) {
+    layout=openCornersLayout(std::move(layout));
+    layout.title.box.setRight(layout.artist.box.right());
+    return layout;
+}
+TrackLayout invertedTensionLayout(TrackLayout layout) {
+    layout=signalRailLayout(std::move(layout));
+    const double scale=std::min(layout.canvas.height()/120.0,layout.canvas.width()/320.0);
+    layout.title.box.moveTop(int(std::lround(12*scale)));
+    layout.artist.box.moveTop(int(std::lround(74*scale)));
+    layout.title.box.setRight(layout.canvas.width()-int(std::lround(48*scale))-1);
+    layout.artist.box.setRight(layout.canvas.width()-int(std::lround(46*scale))-1);
+    return layout;
+}
+TrackLayout cassetteLayout(TrackLayout layout) {
+    const double s=std::min(layout.canvas.height()/120.0,layout.canvas.width()/360.0);
+    const auto px=[s](double value){return int(std::lround(value*s));};
+    layout.artworkBox=QRect(px(46),px(22),px(76),px(76));
+    layout.title.box=QRect(px(184),px(15),layout.canvas.width()-px(200),px(44));
+    layout.artist.box=QRect(px(184),px(65),layout.canvas.width()-px(304),px(32));
+    return layout;
+}
+TrackLayout vinylLayout(TrackLayout layout) {
+    layout=cassetteLayout(std::move(layout));
+    const double s=std::min(layout.canvas.height()/120.0,layout.canvas.width()/360.0);
+    layout.artworkBox=QRect(int(std::lround(22*s)),int(std::lround(16*s)),int(std::lround(88*s)),int(std::lround(88*s)));
+    layout.artist.box.setWidth(layout.title.box.width());
+    return layout;
+}
+TrackLayout reelLayout(TrackLayout layout) {
+    layout=vinylLayout(std::move(layout));
+    const double s=std::min(layout.canvas.height()/120.0,layout.canvas.width()/360.0);
+    layout.artworkBox.moveLeft(int(std::lround(70*s)));
+    return layout;
+}
+TrackLayout crystalBloomLayout(TrackLayout layout) {
+    layout=vinylLayout(std::move(layout));
+    const double s=std::min(layout.canvas.height()/120.0,layout.canvas.width()/360.0);
+    layout.artworkBox.moveLeft(int(std::lround(76*s)));
+    return layout;
+}
 static QImage proReferenceImage(int style) {
     if(style<1||style>14)throw std::invalid_argument("Unknown PRO style");
     static std::mutex mutex;static std::map<int,QImage> images;std::lock_guard<std::mutex> lock(mutex);
@@ -102,7 +187,7 @@ void validateTrackLayout(const TrackLayout &layout) {
     for(const auto &effect:layout.textEffects)effect.validate();
     animation::program(layout.animationProfile);
     if(layout.animationSpeed<25||layout.animationSpeed>300)throw std::invalid_argument("Animation speed outside limits");
-    if(layout.proPreset<0||layout.proPreset>14||layout.proHue<0||layout.proHue>360||layout.proLightIntensity<0||layout.proLightIntensity>100||layout.proPanelOpacity<0||layout.proPanelOpacity>100||(layout.proPreset&&layout.normalPreset))throw std::invalid_argument("Invalid PRO pilot controls");
+    if(layout.proPreset<0||layout.proPreset>32||layout.proHue<0||layout.proHue>360||layout.proLightIntensity<0||layout.proLightIntensity>100||layout.proPanelOpacity<0||layout.proPanelOpacity>100||(layout.proPreset&&layout.normalPreset))throw std::invalid_argument("Invalid PRO pilot controls");
     if(layout.normalDuration<200||layout.normalDuration>2000||
         (layout.normalTransition!=normal::Transition::Fade&&layout.normalTransition!=normal::Transition::Slide&&layout.normalTransition!=normal::Transition::Zoom))throw std::invalid_argument("Track transition outside limits");
     if(layout.artworkEnabled&&(!layout.artworkBox.isValid()||layout.artworkBox.x()<0||layout.artworkBox.y()<0||layout.artworkBox.right()>=layout.canvas.width()||layout.artworkBox.bottom()>=2048))throw std::invalid_argument("Artwork outside canvas limits");
@@ -198,7 +283,7 @@ TrackFramePtr TrackVisualHost::prepare(core::SnapshotPtr snapshot,const TrackLay
             if(i)result->artist.reset();else result->title.reset();
         }
     }
-    if(layout.proPreset){
+    if(layout.proPreset&&layout.proPreset<15){
         const auto ink=[](const oto::visual::FramePtr &pixels,const std::vector<normal::TextTile> &tiles){QPair<int,int> bounds{INT_MAX,-1};const auto scan=[&](const oto::visual::FramePtr &frame){if(!frame)return;for(int y=0;y<frame->image.height();++y){const auto *row=frame->image.constScanLine(y);for(int x=0;x<frame->image.width();++x)if(row[x*4+3]>0){bounds.first=std::min(bounds.first,y);bounds.second=std::max(bounds.second,y);break;}}};scan(pixels);for(const auto &tile:tiles)scan(tile.pixels);return bounds;};
         const auto titleInk=ink(result->title,result->scrollingText[0]),artistInk=ink(result->artist,result->scrollingText[1]);
         if(titleInk.second>=0&&artistInk.second>=0){const int gap=layout.artist.box.top()-layout.title.box.bottom()-1;const int artistTop=result->titlePosition.y()+titleInk.second+1+gap-artistInk.first;result->artistPosition.setY(artistTop);result->scrollingViewport[1].moveTop(artistTop);}
@@ -210,6 +295,138 @@ ProArtPtr TrackVisualHost::prepareNeonClub(const TrackLayout &layout) {
     for(auto it=proCache_.begin();it!=proCache_.end();) {
         if(auto art=it->art.lock()){if(it->canvas==layout.canvas&&it->cover==cover&&it->hue==hue){proCache_.splice(proCache_.begin(),proCache_,it);return art;}++it;}
         else it=proCache_.erase(it);
+    }
+    if(isAuraStyle(layout.proPreset)){
+        initializeAuraAssets();
+        const auto &style=auraStyles().at(std::size_t(layout.proPreset-23));
+        static const auto ornaments=[] {std::array<QImage,10> result;for(std::size_t i=0;i<result.size();++i){const auto &spec=auraStyles()[i];auto source=QImage(QStringLiteral(":/playing/aura-assets/")+QString::fromLatin1(spec.id)+".png");if(source.isNull())throw std::runtime_error("AURA artwork unavailable");result[i]=source.copy(spec.crop);}return result;}();
+        const auto &ornament=ornaments[std::size_t(layout.proPreset-23)];
+        const double s=std::min(layout.canvas.height()/120.0,layout.canvas.width()/360.0),right=layout.canvas.width()/s;
+        QImage backdrop(layout.canvas,QImage::Format_RGBA8888_Premultiplied),panel=backdrop,front=backdrop;
+        backdrop.fill(Qt::transparent);panel.fill(Qt::transparent);front.fill(Qt::transparent);
+        {QPainter p(&backdrop);p.setRenderHint(QPainter::SmoothPixmapTransform);p.scale(s,s);p.setClipRect(QRectF(0,0,168,120));p.drawImage(style.ornament,ornament);}
+        {QPainter p(&panel);p.scale(s,s);p.fillRect(QRectF(176,8,right-192,104),QColor("#14171B"));}
+        {QPainter p(&front);p.setRenderHint(QPainter::Antialiasing);p.scale(s,s);p.setBrush(Qt::NoBrush);p.setPen(QPen(QColor(QString::fromLatin1(style.rim)),1.5));p.drawRoundedRect(QRectF(76.75,16.75,86.5,86.5),3,3);}
+        // Fixed alpha silhouette; only the GPU clip moves. No glow outside the petals.
+        QImage light=backdrop;
+        for(int y=0;y<light.height();++y)for(int x=0;x<light.width();++x){auto c=light.pixelColor(x,y);if(!c.alpha())continue;c.setRed((c.red()+255)/2);c.setGreen((c.green()+255)/2);c.setBlue((c.blue()+255)/2);c.setAlpha(int(c.alpha()*.28));light.setPixelColor(x,y,c);}
+        auto art=std::make_shared<ProArt>();art->backdrop=engine_.prepareRaster(std::move(backdrop));art->panel=engine_.prepareRaster(std::move(panel));art->light=engine_.prepareRaster(std::move(light));art->front=engine_.prepareRaster(std::move(front));
+        proCache_.push_front({layout.canvas,cover,hue,art});while(proCache_.size()>8)proCache_.pop_back();return art;
+    }
+    if(layout.proPreset==22){
+        initializeAnalogAssets();
+        static const auto disc=[] {auto source=QImage(":/playing/analog-assets/reel-disc.png");if(source.isNull())throw std::runtime_error("Analog vinyl unavailable");return source.copy(38,42,1161,1182);}();
+        const double s=std::min(layout.canvas.height()/120.0,layout.canvas.width()/360.0),right=layout.canvas.width()/s;
+        QImage backdrop(layout.canvas,QImage::Format_RGBA8888_Premultiplied),panel=backdrop,light=backdrop,front=backdrop;
+        backdrop.fill(Qt::transparent);panel.fill(Qt::transparent);light.fill(Qt::transparent);front.fill(Qt::transparent);
+        {QPainter p(&backdrop);p.setRenderHint(QPainter::Antialiasing);p.scale(s,s);p.setPen(QPen(QColor("#DA8C48"),1.5));p.drawLine(QPointF(170,12),QPointF(right-16,12));p.drawLine(QPointF(170,108),QPointF(right-16,108));}
+        {QPainter p(&panel);p.scale(s,s);p.fillRect(QRectF(170,13,right-186,94),QColor("#171719"));}
+        {QPainter p(&front);p.setRenderHint(QPainter::Antialiasing);p.setRenderHint(QPainter::SmoothPixmapTransform);p.scale(s,s);
+            p.setBrush(Qt::NoBrush);p.setPen(QPen(QColor("#D6B887"),1.4));p.drawRoundedRect(QRectF(70.7,16.7,86.6,86.6),2,2);}
+        {QPainter p(&light);p.setRenderHint(QPainter::Antialiasing);p.translate(4*s,6*s);p.scale(110*s/120,110*s/120);
+            QLinearGradient reflection(2,2,118,118);reflection.setColorAt(0,QColor(255,255,255,0));reflection.setColorAt(.48,QColor(255,255,255,51));reflection.setColorAt(.62,QColor(255,255,255,0));p.setPen(Qt::NoPen);p.setBrush(QBrush(reflection));p.drawEllipse(QRectF(2,2,116,116));}
+        const int size=std::max(1,int(std::ceil(110*s)));QImage pixels(size,size,QImage::Format_RGBA8888_Premultiplied);pixels.fill(Qt::transparent);
+        {QPainter p(&pixels);p.setRenderHint(QPainter::Antialiasing);p.setRenderHint(QPainter::SmoothPixmapTransform);p.drawImage(QRectF(0,0,size,size),disc);}
+
+        auto art=std::make_shared<ProArt>();art->backdrop=engine_.prepareRaster(std::move(backdrop));art->panel=engine_.prepareRaster(std::move(panel));art->light=engine_.prepareRaster(std::move(light));art->front=engine_.prepareRaster(std::move(front));
+        art->rotors={{engine_.prepareRaster(std::move(pixels)),QPointF(59*s,61*s),110*s}};
+        proCache_.push_front({layout.canvas,cover,hue,art});while(proCache_.size()>8)proCache_.pop_back();return art;
+    }
+    if(layout.proPreset==21){
+        initializeAnalogAssets();
+        static const auto disc=[] {auto source=QImage(":/playing/analog-assets/vinyl-disc.png");if(source.isNull())throw std::runtime_error("Analog vinyl unavailable");return source.copy(36,40,1178,1184);}();
+        static const auto arm=[] {auto source=QImage(":/playing/analog-assets/vinyl-tonearm.png");if(source.isNull())throw std::runtime_error("Analog tonearm unavailable");return source.copy(64,132,1722,574);}();
+        const double s=std::min(layout.canvas.height()/120.0,layout.canvas.width()/360.0),right=layout.canvas.width()/s;
+        QImage backdrop(layout.canvas,QImage::Format_RGBA8888_Premultiplied),panel=backdrop,light=backdrop,front=backdrop;
+        backdrop.fill(Qt::transparent);panel.fill(Qt::transparent);light.fill(Qt::transparent);front.fill(Qt::transparent);
+        {QPainter p(&backdrop);p.setRenderHint(QPainter::Antialiasing);p.scale(s,s);p.setPen(QPen(QColor("#C18543"),.9));p.drawLine(QPointF(170,108),QPointF(right-16,108));}
+        {QPainter p(&panel);p.scale(s,s);p.fillRect(QRectF(170,8,right-186,104),QColor("#14171B"));}
+        {QPainter p(&front);p.setRenderHint(QPainter::Antialiasing);p.setRenderHint(QPainter::SmoothPixmapTransform);p.scale(s,s);
+            p.setBrush(Qt::NoBrush);p.setPen(QPen(QColor("#D6B887"),1.4));p.drawRoundedRect(QRectF(22.7,16.7,86.6,86.6),2,2);p.drawImage(QRectF(0,0,168,56),arm);}
+        {QPainter p(&light);p.setRenderHint(QPainter::Antialiasing);p.translate(55*s,7*s);p.scale(110*s/120,110*s/120);
+            QLinearGradient reflection(2,2,118,118);reflection.setColorAt(0,QColor(255,255,255,0));reflection.setColorAt(.48,QColor(255,255,255,51));reflection.setColorAt(.62,QColor(255,255,255,0));p.setPen(Qt::NoPen);p.setBrush(QBrush(reflection));p.drawEllipse(QRectF(2,2,116,116));}
+        const int size=std::max(1,int(std::ceil(110*s)));QImage pixels(size,size,QImage::Format_RGBA8888_Premultiplied);pixels.fill(Qt::transparent);
+        {QPainter p(&pixels);p.setRenderHint(QPainter::Antialiasing);p.setRenderHint(QPainter::SmoothPixmapTransform);p.drawImage(QRectF(0,0,size,size),disc);p.scale(size/120.,size/120.);
+            QPainterPath wear;wear.arcMoveTo(QRectF(5.3,5.3,109.4,109.4),25.77);wear.arcTo(QRectF(5.3,5.3,109.4,109.4),25.77,-18.51);p.setPen(QPen(QColor(182,188,198,166),1.1,Qt::SolidLine,Qt::RoundCap));p.drawPath(wear);
+            QPainterPath copper;copper.arcMoveTo(QRectF(7.2,7.2,105.6,105.6),25.84);copper.arcTo(QRectF(7.2,7.2,105.6,105.6),25.84,-8.19);p.setPen(QPen(QColor(221,158,97,217),.8,Qt::SolidLine,Qt::RoundCap));p.drawPath(copper);
+            p.setPen(QPen(QColor(48,26,11,230),2,Qt::SolidLine,Qt::RoundCap));p.drawLine(QPointF(72,48),QPointF(78,43));
+            p.setPen(QPen(QColor(216,182,141,217),1.2,Qt::SolidLine,Qt::RoundCap));p.drawLine(QPointF(108,59),QPointF(114,59));p.drawLine(QPointF(109,62),QPointF(113,62));}
+        auto art=std::make_shared<ProArt>();art->backdrop=engine_.prepareRaster(std::move(backdrop));art->panel=engine_.prepareRaster(std::move(panel));art->light=engine_.prepareRaster(std::move(light));art->front=engine_.prepareRaster(std::move(front));
+        art->rotors={{engine_.prepareRaster(std::move(pixels)),QPointF(110*s,62*s),110*s}};
+        proCache_.push_front({layout.canvas,cover,hue,art});while(proCache_.size()>8)proCache_.pop_back();return art;
+    }
+    if(layout.proPreset==20){
+        initializeAnalogAssets();
+        static const auto body=[] {auto source=QImage(":/playing/analog-assets/cassette-body.png");if(source.isNull())throw std::runtime_error("Cassette body unavailable");return source.copy(83,74,1412,831);}();
+        static const auto spool=[] {auto source=QImage(":/playing/analog-assets/cassette-spool.png");if(source.isNull())throw std::runtime_error("Cassette spool unavailable");return source.copy(78,77,1079,1106).convertToFormat(QImage::Format_RGBA8888_Premultiplied);}();
+        const double s=std::min(layout.canvas.height()/120.0,layout.canvas.width()/360.0),right=layout.canvas.width()/s;
+        QImage backdrop(layout.canvas,QImage::Format_RGBA8888_Premultiplied),panel=backdrop,light=backdrop,front=backdrop;
+        backdrop.fill(Qt::transparent);panel.fill(Qt::transparent);light.fill(Qt::transparent);front.fill(Qt::transparent);
+        {QPainter p(&backdrop);p.setRenderHint(QPainter::Antialiasing);p.setRenderHint(QPainter::SmoothPixmapTransform);p.scale(s,s);p.drawImage(QRectF(0,10,168,99),body);
+            paintCassetteRail(p,right);}
+        {QPainter p(&panel);p.scale(s,s);p.fillRect(QRectF(170,8,right-186,104),QColor("#14171B"));}
+        {QPainter p(&front);p.setRenderHint(QPainter::Antialiasing);p.translate(layout.artworkBox.topLeft());p.scale(layout.artworkBox.width()/88.,layout.artworkBox.height()/88.);p.setBrush(Qt::NoBrush);p.setPen(QPen(QColor("#D6B887"),1.4));p.drawRoundedRect(QRectF(.7,.7,86.6,86.6),2,2);}
+        // Fixed material highlights: no directional reflection baked into rotor motion.
+        for(int y=0;y<backdrop.height();++y)for(int x=0;x<backdrop.width();++x){const auto c=backdrop.pixelColor(x,y);const double gain=std::clamp((c.valueF()-.70)/.30,0.,1.);if(gain>0)light.setPixelColor(x,y,QColor(255,244,220,int(c.alpha()*gain*.32)));}
+        const int size=std::max(1,int(std::ceil(25.7*s)));const auto pixels=engine_.prepareRaster(spool.scaled(size,size,Qt::IgnoreAspectRatio,Qt::SmoothTransformation));
+        auto art=std::make_shared<ProArt>();art->backdrop=engine_.prepareRaster(std::move(backdrop));art->panel=engine_.prepareRaster(std::move(panel));art->light=engine_.prepareRaster(std::move(light));art->front=engine_.prepareRaster(std::move(front));
+        art->rotors={{pixels,QPointF(43.55*s,55.33*s),25.7*s},{pixels,QPointF(124.45*s,55.33*s),25.7*s}};
+        proCache_.push_front({layout.canvas,cover,hue,art});while(proCache_.size()>8)proCache_.pop_back();return art;
+    }
+    if(isEdgeStyle(layout.proPreset)){
+        // Authored vectors are reconstructed at the requested width, never stretched.
+        QImage borders(layout.canvas,QImage::Format_RGBA8888_Premultiplied),panel=borders,light=borders;
+        borders.fill(Qt::transparent);panel.fill(Qt::transparent);light.fill(Qt::transparent);
+        const double s=std::min(layout.canvas.height()/120.0,layout.canvas.width()/320.0);
+        const double right=layout.canvas.width()/s-16;
+        if(layout.proPreset==19){
+            const QPolygonF top{QPointF(128,8),QPointF(right,8),QPointF(right-16,58),QPointF(128,58)};
+            const QPolygonF bottom{QPointF(128,70),QPointF(right,70),QPointF(right-14,112),QPointF(128,112)};
+            {QPainter p(&panel);p.setRenderHint(QPainter::Antialiasing);p.scale(s,s);p.setPen(Qt::NoPen);p.setBrush(QColor("#F3F0E7"));p.drawPolygon(top);p.setBrush(QColor("#11151B"));p.drawPolygon(bottom);}
+            {QPainter p(&borders);p.setRenderHint(QPainter::Antialiasing);p.scale(s,s);p.setBrush(Qt::NoBrush);
+                p.setPen(QPen(QColor("#F3F0E7"),.8));p.drawPolygon(top);p.setPen(QPen(QColor("#647183"),.8));p.drawPolygon(bottom);
+                p.setPen(QPen(QColor("#8935D8"),7));p.drawLine(QPointF(128,62),QPointF(right-8,62));
+                p.setPen(QPen(QColor("#B6C7D6"),1));p.drawRoundedRect(QRectF(11,11,98,98),3,3);}
+            {QPainter p(&light);p.setRenderHint(QPainter::Antialiasing);p.scale(s,s);p.setPen(QPen(Qt::white,2));p.drawLine(QPointF(128,62),QPointF(right-8,62));}
+        }else if(layout.proPreset==18){
+            QPainterPath top;top.moveTo(148,8);top.lineTo(right-20,8);top.quadTo(right,8,right,28);top.lineTo(right,62);top.lineTo(128,62);top.lineTo(128,28);top.quadTo(128,8,148,8);top.closeSubpath();
+            QPainterPath bottom;bottom.moveTo(128,65);bottom.lineTo(right,65);bottom.lineTo(right,92);bottom.quadTo(right,112,right-20,112);bottom.lineTo(148,112);bottom.quadTo(128,112,128,92);bottom.closeSubpath();
+            {QPainter p(&panel);p.setRenderHint(QPainter::Antialiasing);p.scale(s,s);p.setPen(Qt::NoPen);p.fillPath(top,QColor("#303845"));p.fillPath(bottom,QColor("#09AFA5"));}
+            {QPainter p(&borders);p.setRenderHint(QPainter::Antialiasing);p.scale(s,s);p.setBrush(Qt::NoBrush);
+                p.setPen(QPen(QColor("#66707C"),.8));p.drawPath(top);p.setPen(QPen(QColor("#09AFA5"),1));p.drawPath(bottom);
+                p.setPen(QPen(QColor("#66707C"),.7));p.drawLine(QPointF(148,8),QPointF(right-20,8));
+                p.setPen(QPen(QColor("#B6C7D6"),1));p.drawRoundedRect(QRectF(11,11,98,98),3,3);}
+            {QPainter p(&light);p.setRenderHint(QPainter::Antialiasing);p.scale(s,s);p.setPen(QPen(Qt::white,1));p.drawPath(top);p.drawPath(bottom);}
+        }else if(layout.proPreset==17){
+            QPainterPath top;top.moveTo(128,53);top.lineTo(128,8);top.lineTo(195,8);
+            QPainterPath bottom;bottom.moveTo(right-68,112);bottom.lineTo(right,112);bottom.lineTo(right,68);
+            {QPainter p(&panel);p.scale(s,s);p.fillRect(QRectF(128,8,right-128,104),QColor("#171B23"));}
+            {QPainter p(&borders);p.setRenderHint(QPainter::Antialiasing);p.scale(s,s);p.setBrush(Qt::NoBrush);
+                p.setPen(QPen(QColor("#A943F5"),8,Qt::SolidLine,Qt::FlatCap,Qt::RoundJoin));p.drawPath(top);
+                p.setPen(QPen(QColor("#00D4BA"),8,Qt::SolidLine,Qt::FlatCap,Qt::RoundJoin));p.drawPath(bottom);
+                p.setPen(QPen(QColor("#B6C7D6"),1));p.drawRoundedRect(QRectF(11,11,98,98),3,3);}
+            {QPainter p(&light);p.setRenderHint(QPainter::Antialiasing);p.scale(s,s);p.setPen(QPen(Qt::white,3,Qt::SolidLine,Qt::FlatCap,Qt::RoundJoin));p.drawPath(top);p.drawPath(bottom);}
+        }else if(layout.proPreset==16){
+            const QPolygonF top{QPointF(128,8),QPointF(right,8),QPointF(right-22,62),QPointF(128,62)};
+            const QPolygonF bottom{QPointF(128,62),QPointF(right-22,62),QPointF(right-43,112),QPointF(128,112)};
+            {QPainter p(&panel);p.setRenderHint(QPainter::Antialiasing);p.scale(s,s);p.setPen(Qt::NoPen);p.setBrush(QColor("#F3F0E7"));p.drawPolygon(top);p.setBrush(QColor("#1146EA"));p.drawPolygon(bottom);}
+            {QPainter p(&borders);p.setRenderHint(QPainter::Antialiasing);p.scale(s,s);p.setBrush(Qt::NoBrush);
+                p.setPen(QPen(QColor("#F3F0E7"),.8));p.drawPolygon(top);p.setPen(QPen(QColor("#1146EA"),1));p.drawPolygon(bottom);
+                p.fillRect(QRectF(128,8,9,104),QColor("#FF655D"));
+                p.setPen(QPen(QColor("#B6C7D6"),1));p.drawRoundedRect(QRectF(11,11,98,98),3,3);}
+            {QPainter p(&light);p.setRenderHint(QPainter::Antialiasing);p.scale(s,s);p.setPen(QPen(Qt::white,1.6));
+                p.drawLine(QPointF(right,8),QPointF(right-43,112));p.fillRect(QRectF(130,8,2,104),Qt::white);}
+        }else{
+        {QPainter p(&panel);p.scale(s,s);p.fillRect(QRectF(128,8,right-128,104),QColor("#171B23"));}
+        {QPainter p(&borders);p.setRenderHint(QPainter::Antialiasing);p.scale(s,s);
+            p.setPen(QPen(QColor("#EEEDE5"),2));p.drawLine(QPointF(128,10),QPointF(right,10));p.drawLine(QPointF(128,110),QPointF(right,110));
+            p.setPen(QPen(QColor("#FF655D"),7));p.drawLine(QPointF(128,10),QPointF(226,10));
+            p.setPen(QPen(QColor("#174CF0"),7));p.drawLine(QPointF(right-126,110),QPointF(right,110));
+            p.setPen(QPen(QColor("#B6C7D6"),1));p.setBrush(Qt::NoBrush);p.drawRoundedRect(QRectF(11,11,98,98),3,3);}
+        {QPainter p(&light);p.setRenderHint(QPainter::Antialiasing);p.scale(s,s);p.setPen(QPen(Qt::white,2));p.drawLine(QPointF(128,10),QPointF(right,10));p.drawLine(QPointF(128,110),QPointF(right,110));}
+        }
+        auto art=std::make_shared<ProArt>();art->backdrop=engine_.prepareRaster(std::move(borders));art->panel=engine_.prepareRaster(std::move(panel));art->light=engine_.prepareRaster(std::move(light));
+        proCache_.push_front({layout.canvas,cover,hue,art});while(proCache_.size()>8)proCache_.pop_back();return art;
     }
     initializeProAssets();
     const auto horizontal=horizontalReferenceImage(layout.proPreset<=9?layout.proPreset:1);
@@ -364,6 +581,7 @@ oto::visual::FramePtr TrackVisualHost::prepareArtwork(const oto::visual::ImagePt
 }
 oto::visual::FramePtr TrackVisualHost::prepareProArtwork(const oto::visual::ImagePtr &image,const TrackLayout &layout) {
     if(!layout.proPreset)return prepareArtwork(image,layout.artworkBox.size());
+    if(isEdgeStyle(layout.proPreset)||isAnalogStyle(layout.proPreset)||isAuraStyle(layout.proPreset))return prepareArtwork(image,layout.artworkBox.size(),true);
     if(!image)return {};
     const auto geometry=proCoverGeometry(layout.proPreset,layout.canvas);
     auto filled=prepareArtwork(image,geometry.box.size(),true);

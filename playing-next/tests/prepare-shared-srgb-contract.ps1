@@ -1,7 +1,7 @@
 param([switch]$Apply)
 $ErrorActionPreference='Stop'
 $workspace=(Resolve-Path (Join-Path $PSScriptRoot '../..')).Path
-$sharedRoot='C:/NEXUS-Dependencies/OBS Twitch alerts/OBS Twitch Overlays'
+$sharedRoot='C:/Users/emidj/Desktop/OBS Twitch alerts/OBS Twitch Overlays'
 $folder=Join-Path $workspace 'outputs/phase12d-shared-color-contract'
 $locks=@('sources.lock.json','renderer.lock.json')
 $expected=@{}

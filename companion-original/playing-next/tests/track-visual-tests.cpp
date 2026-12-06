@@ -2,6 +2,7 @@
 #include "playing/visual/track-visual.hpp"
 #include "playing/visual/text-only-layout.hpp"
 #include "playing/visual/vertical-pro-geometry.hpp"
+#include "playing/visual/edge-motion.hpp"
 #include <QGuiApplication>
 #include <QTemporaryDir>
 #include <QPainter>
@@ -19,6 +20,172 @@ int main(int argc,char **argv) {
     QGuiApplication app(argc,argv);
     try {
         visual::TrackVisualHost host; visual::TrackLayout layout;
+        for(int fps:{30,60})for(int speed:{25,100,300}){
+            visual::EdgeMotionClock clock;const std::uint64_t start=1000000000;
+            check(clock.sample(start,speed)==0,"EDGE initial phase");
+            for(int i=1;i<=fps*8;++i){const auto stamp=start+std::uint64_t(i)*1000000000/fps;
+                const double expected=std::fmod(double(stamp-start)/6000000000.0*speed/100.,1.);
+                const auto phase=clock.sample(stamp,speed);const double difference=std::abs(phase-expected);
+                check(std::min(difference,1-difference)<1e-10,"EDGE phase not aligned with video timestamp");
+                check(clock.sample(stamp,speed)==phase,"Repeated rendering advanced phase twice");
+            }
+            const auto stamp=start+8000000000;const auto before=clock.sample(stamp,speed);
+            clock.pause();check(clock.sample(stamp+100000000000,300)==before,"Hidden interval advanced EDGE phase");
+            const auto changed=clock.sample(stamp+100100000000,300);
+            check(std::abs(changed-std::fmod(before+.05,1.))<1e-10,"Changing EDGE speed reset phase");
+        }
+        for(int width:{320,640,1000,1600,2048}){
+            visual::TrackVisualHost edgeHost;
+            visual::TrackLayout edge;edge.proPreset=15;edge.canvas=QSize(width,120);edge.artworkEnabled=true;
+            edge=visual::signalRailLayout(edge);visual::validateTrackLayout(edge);
+            check(edge.artworkBox==QRect(12,12,96,96),"EDGE width stretched the cover");
+            check(edge.title.box.right()==width-17&&edge.artist.box.right()==width-17,"EDGE text lost its right inset");
+            edge.proPanelOpacity=0;const auto transparent=edgeHost.prepareIdle(edge);
+            edge.proPanelOpacity=100;const auto opaque=edgeHost.prepareIdle(edge);
+            check(transparent->proArt==opaque->proArt&&transparent->panelGain==0&&opaque->panelGain==1,"EDGE opacity rebuilt graphics or changed ornaments");
+            check(opaque->proArt->panel->image.pixelColor(140,60).alpha()==255&&opaque->proArt->backdrop->image.pixelColor(140,60).alpha()==0,"EDGE fill leaked into decoration");
+            check(transparent->proArt->backdrop->image.pixelColor(150,10).alpha()>0,"EDGE rail disappeared at zero background");
+        }
+        for(int width:{320,640,1000,1600,2048}){
+            visual::TrackVisualHost edgeHost;visual::TrackLayout edge;
+            edge.proPreset=16;edge.canvas=QSize(width,120);edge.artworkEnabled=true;edge=visual::duotoneCutLayout(edge);visual::validateTrackLayout(edge);
+            check(edge.artworkBox==QRect(12,12,96,96),"Duotone width stretched cover");
+            check(edge.title.box.right()==width-55&&edge.artist.box.right()==width-76,"Duotone text escaped the cut");
+            const auto full=edgeHost.prepareIdle(edge);edge.proPanelOpacity=0;const auto clear=edgeHost.prepareIdle(edge);
+            check(full->proArt==clear->proArt&&clear->panelGain==0,"Duotone opacity rebuilt or removed ornaments");
+            check(full->proArt->panel->image.pixelColor(200,20)==QColor("#F3F0E7")&&full->proArt->panel->image.pixelColor(200,90)==QColor("#1146EA"),"Duotone bands lost approved palette");
+            check(clear->proArt->backdrop->image.pixelColor(135,90)==QColor("#FF655D"),"Duotone coral accent removed");
+            check(clear->proArt->panel->image.pixelColor(width-20,110).alpha()==0,"Duotone filled outside diagonal");
+            check(clear->proArt->backdrop->image.pixelColor(200,20).alpha()==0,"Duotone background leaked into ornaments");
+            for(const auto dimensions:{QSize(200,80),QSize(80,200),QSize(96,96)}){
+                auto image=std::make_shared<oto::visual::ImageData>();image->image=QImage(dimensions,QImage::Format_RGBA8888_Premultiplied);image->image.fill(Qt::red);
+                const auto fitted=edgeHost.prepareProArtwork(image,edge);
+                check(fitted->image.size()==QSize(96,96)&&fitted->image.pixelColor(0,0).alpha()==255&&fitted->image.pixelColor(95,95).alpha()==255,"Duotone cover fit left transparent edges");
+            }
+        }
+        for(int width:{320,640,1000,1600,2048}){
+            visual::TrackVisualHost edgeHost;visual::TrackLayout edge;
+            edge.proPreset=17;edge.canvas=QSize(width,120);edge.artworkEnabled=true;edge=visual::openCornersLayout(edge);visual::validateTrackLayout(edge);
+            check(edge.artworkBox==QRect(12,12,96,96),"Open Corners cover stretched");
+            check(edge.title.box.right()==width-17&&edge.artist.box.right()==width-33,"Open Corners text overlaps bracket");
+            const auto full=edgeHost.prepareIdle(edge);edge.proPanelOpacity=0;const auto clear=edgeHost.prepareIdle(edge);
+            check(full->proArt==clear->proArt&&clear->panelGain==0,"Open Corners opacity rebuilt ornaments");
+            check(clear->proArt->backdrop->image.pixelColor(125,30)==QColor("#A943F5")&&clear->proArt->backdrop->image.pixelColor(width-13,90)==QColor("#00D4BA"),"Open Corners palette/anchors changed");
+            check(clear->proArt->backdrop->image.pixelColor(210,20).alpha()==0&&clear->proArt->panel->image.pixelColor(210,20).alpha()==255,"Open Corners background not separated");
+            check(clear->proArt->backdrop->image.pixelColor(width-16,40).alpha()==0&&clear->proArt->backdrop->image.pixelColor(128,85).alpha()==0,"Open corners became a closed frame");
+            for(const auto dimensions:{QSize(200,80),QSize(80,200),QSize(96,96)}){
+                auto image=std::make_shared<oto::visual::ImageData>();image->image=QImage(dimensions,QImage::Format_RGBA8888_Premultiplied);image->image.fill(Qt::red);
+                const auto fitted=edgeHost.prepareProArtwork(image,edge);
+                check(fitted->image.size()==QSize(96,96)&&fitted->image.pixelColor(0,0).alpha()==255&&fitted->image.pixelColor(95,95).alpha()==255,"Open Corners cover left empty borders");
+            }
+        }
+        for(int width:{320,640,1000,1600,2048}){
+            visual::TrackVisualHost edgeHost;visual::TrackLayout edge;
+            edge.proPreset=18;edge.canvas=QSize(width,120);edge.artworkEnabled=true;edge=visual::splitCapsuleLayout(edge);visual::validateTrackLayout(edge);
+            check(edge.artworkBox==QRect(12,12,96,96),"Split Capsule cover stretched");
+            check(edge.title.box.right()==width-33&&edge.artist.box.right()==width-33,"Split Capsule text touches rounded end");
+            const auto full=edgeHost.prepareIdle(edge);edge.proPanelOpacity=0;const auto clear=edgeHost.prepareIdle(edge);
+            check(full->proArt==clear->proArt&&clear->panelGain==0,"Split Capsule opacity rebuilt ornaments");
+            check(full->proArt->panel->image.pixelColor(210,20)==QColor("#303845")&&full->proArt->panel->image.pixelColor(210,100)==QColor("#09AFA5"),"Split Capsule palette changed");
+            check(full->proArt->panel->image.pixelColor(210,63).alpha()==0&&full->proArt->backdrop->image.pixelColor(210,63).alpha()==0,"Split Capsule central gap filled");
+            check(full->proArt->panel->image.pixelColor(129,9).alpha()==0&&full->proArt->panel->image.pixelColor(width-17,9).alpha()==0,"Split Capsule corners became rectangular");
+            for(const auto dimensions:{QSize(200,80),QSize(80,200),QSize(96,96)}){
+                auto image=std::make_shared<oto::visual::ImageData>();image->image=QImage(dimensions,QImage::Format_RGBA8888_Premultiplied);image->image.fill(Qt::red);
+                const auto fitted=edgeHost.prepareProArtwork(image,edge);
+                check(fitted->image.size()==QSize(96,96)&&fitted->image.pixelColor(0,0).alpha()==255&&fitted->image.pixelColor(95,95).alpha()==255,"Split Capsule cover left transparent borders");
+            }
+        }
+        for(int width:{320,640,1000,1600,2048}){
+            visual::TrackVisualHost edgeHost;visual::TrackLayout edge;
+            edge.proPreset=19;edge.canvas=QSize(width,120);edge.artworkEnabled=true;edge=visual::invertedTensionLayout(edge);visual::validateTrackLayout(edge);
+            check(edge.artworkBox==QRect(12,12,96,96),"Inverted Tension cover stretched");
+            check(edge.title.box.top()==12&&edge.artist.box.top()==74&&edge.title.box.right()==width-49&&edge.artist.box.right()==width-47,"Inverted Tension text leaves its band");
+            const auto full=edgeHost.prepareIdle(edge);edge.proPanelOpacity=0;const auto clear=edgeHost.prepareIdle(edge);
+            check(full->proArt==clear->proArt&&clear->panelGain==0,"Inverted Tension opacity rebuilt ornaments");
+            check(full->proArt->panel->image.pixelColor(210,20)==QColor("#F3F0E7")&&full->proArt->panel->image.pixelColor(210,100)==QColor("#11151B"),"Inverted Tension band palette changed");
+            check(clear->proArt->backdrop->image.pixelColor(210,62)==QColor("#8935D8")&&clear->proArt->panel->image.pixelColor(210,62).alpha()==0,"Inverted Tension accent merged with fill");
+            check(full->proArt->panel->image.pixelColor(width-20,110).alpha()==0&&full->proArt->backdrop->image.pixelColor(210,67).alpha()==0,"Inverted Tension gaps or diagonal filled");
+            for(const auto dimensions:{QSize(200,80),QSize(80,200),QSize(96,96)}){
+                auto image=std::make_shared<oto::visual::ImageData>();image->image=QImage(dimensions,QImage::Format_RGBA8888_Premultiplied);image->image.fill(Qt::red);
+                const auto fitted=edgeHost.prepareProArtwork(image,edge);
+                check(fitted->image.size()==QSize(96,96)&&fitted->image.pixelColor(0,0).alpha()==255&&fitted->image.pixelColor(95,95).alpha()==255,"Inverted Tension cover left transparent borders");
+            }
+        }
+        for(int width:{640,1000,1600,2048}){
+            visual::TrackVisualHost analogHost;visual::TrackLayout analog;
+            analog.proPreset=20;analog.canvas=QSize(width,120);analog.artworkEnabled=true;analog=visual::cassetteLayout(analog);visual::validateTrackLayout(analog);
+            check(analog.artworkBox==QRect(46,22,76,76),"Cassette cover stretched or shifted");
+            check(analog.title.box.x()==184&&analog.title.box.right()==width-17&&analog.artist.box.right()==width-121,"Cassette text overlaps rail curl");
+            const auto full=analogHost.prepareIdle(analog);analog.proPanelOpacity=0;const auto clear=analogHost.prepareIdle(analog);
+            check(full->proArt==clear->proArt&&clear->panelGain==0,"Cassette opacity rebuilt header");
+            check(full->proArt->rotors.size()==2&&full->proArt->rotors[0].pixels==full->proArt->rotors[1].pixels,"Cassette bobbins not independent/shared texture");
+            check(full->proArt->rotors[0].centre==QPointF(43.55,55.33)&&full->proArt->rotors[1].centre==QPointF(124.45,55.33)&&full->proArt->rotors[0].diameter==25.7,"Cassette bobbins shifted from shell windows");
+            check(full->proArt->backdrop->image.pixelColor(44,55).alpha()==0&&full->proArt->backdrop->image.pixelColor(124,55).alpha()==0,"Cassette shell covers bobbin windows");
+            check(full->proArt->backdrop->image.pixelColor(5,50).alpha()>0&&full->proArt->backdrop->image.pixelColor(210,20).alpha()==0&&full->proArt->panel->image.pixelColor(210,20).alpha()==255,"Cassette background merged with header");
+            check(bool(full->proArt->front),"Cassette front rim missing");
+            check(full->proArt->backdrop->image.pixelColor(210,97).alpha()>0&&full->proArt->backdrop->image.pixelColor(210,103).alpha()>0,"Cassette copper ribbon reduced to a thin line");
+            for(const auto dimensions:{QSize(160,80),QSize(80,160),QSize(76,76)}){
+                auto image=std::make_shared<oto::visual::ImageData>();image->image=QImage(dimensions,QImage::Format_RGBA8888_Premultiplied);image->image.fill(Qt::red);
+                const auto fitted=analogHost.prepareProArtwork(image,analog);
+                check(fitted->image.size()==QSize(76,76)&&fitted->image.pixelColor(0,0).alpha()==255&&fitted->image.pixelColor(75,75).alpha()==255,"Cassette cover fit leaves transparent borders");
+            }
+        }
+        for(int width:{640,1000,1600,2048}){
+            visual::TrackVisualHost analogHost;visual::TrackLayout analog;
+            analog.proPreset=21;analog.canvas=QSize(width,120);analog.artworkEnabled=true;analog=visual::vinylLayout(analog);visual::validateTrackLayout(analog);
+            check(analog.artworkBox==QRect(22,16,88,88),"Analog Vinyl cover stretched or shifted");
+            check(analog.title.box.x()==184&&analog.title.box.right()==width-17&&analog.artist.box.right()==width-17,"Analog Vinyl lost text width");
+            const auto full=analogHost.prepareIdle(analog);analog.proPanelOpacity=0;const auto clear=analogHost.prepareIdle(analog);
+            check(full->proArt==clear->proArt&&clear->panelGain==0,"Analog Vinyl opacity rebuilt fixed layers");
+            check(full->proArt->rotors.size()==1&&full->proArt->rotors[0].centre==QPointF(110,62)&&full->proArt->rotors[0].diameter==110,"Analog Vinyl disc is off centre");
+            check(full->proArt->rotors[0].pixels->image.size()==QSize(110,110),"Analog Vinyl effective texture size");
+            const auto &disc=full->proArt->rotors[0].pixels->image;
+            check(disc.pixelColor(55,3).alpha()>0&&disc.pixelColor(107,55).alpha()>0&&disc.pixelColor(55,107).alpha()>0&&disc.pixelColor(3,55).alpha()>0,"Analog Vinyl lost a disc quadrant");
+            check(full->proArt->backdrop->image.pixelColor(210,108).alpha()>0&&full->proArt->backdrop->image.pixelColor(210,20).alpha()==0&&full->proArt->panel->image.pixelColor(210,20).alpha()==255,"Analog Vinyl rail merged with background");
+            check(bool(full->proArt->front)&&full->proArt->light->image.pixelColor(85,55).alpha()>0,"Analog Vinyl fixed arm/reflection missing");
+            for(const auto dimensions:{QSize(160,80),QSize(80,160),QSize(88,88)}){
+                auto image=std::make_shared<oto::visual::ImageData>();image->image=QImage(dimensions,QImage::Format_RGBA8888_Premultiplied);image->image.fill(Qt::red);
+                const auto fitted=analogHost.prepareProArtwork(image,analog);
+                check(fitted->image.size()==QSize(88,88)&&fitted->image.pixelColor(0,0).alpha()==255&&fitted->image.pixelColor(87,87).alpha()==255,"Analog Vinyl cover leaves transparent borders");
+            }
+        }        for(int width:{640,1000,1600,2048}){
+            visual::TrackVisualHost analogHost;visual::TrackLayout analog;
+            analog.proPreset=22;analog.canvas=QSize(width,120);analog.artworkEnabled=true;analog=visual::reelLayout(analog);visual::validateTrackLayout(analog);
+            check(analog.artworkBox==QRect(70,16,88,88),"Analog Reel cover stretched or shifted");
+            check(analog.title.box.x()==184&&analog.title.box.right()==width-17&&analog.artist.box.right()==width-17,"Analog Reel lost text width");
+            const auto full=analogHost.prepareIdle(analog);analog.proPanelOpacity=0;const auto clear=analogHost.prepareIdle(analog);
+            check(full->proArt==clear->proArt&&clear->panelGain==0,"Analog Reel opacity rebuilt fixed layers");
+            check(full->proArt->rotors.size()==1&&full->proArt->rotors[0].centre==QPointF(59,61)&&full->proArt->rotors[0].diameter==110,"Analog Reel disc is off centre");
+            check(full->proArt->rotors[0].pixels->image.size()==QSize(110,110),"Analog Reel effective texture size");
+            const auto &disc=full->proArt->rotors[0].pixels->image;
+            check(disc.pixelColor(55,3).alpha()>0&&disc.pixelColor(107,55).alpha()>0&&disc.pixelColor(55,107).alpha()>0&&disc.pixelColor(3,55).alpha()>0,"Analog Reel lost a disc quadrant");
+            check(full->proArt->backdrop->image.pixelColor(210,108).alpha()>0&&full->proArt->backdrop->image.pixelColor(210,20).alpha()==0&&full->proArt->panel->image.pixelColor(210,20).alpha()==255,"Analog Reel rail merged with background");
+            check(bool(full->proArt->front)&&full->proArt->light->image.pixelColor(34,54).alpha()>0,"Analog Reel fixed arm/reflection missing");
+            for(const auto dimensions:{QSize(160,80),QSize(80,160),QSize(88,88)}){
+                auto image=std::make_shared<oto::visual::ImageData>();image->image=QImage(dimensions,QImage::Format_RGBA8888_Premultiplied);image->image.fill(Qt::red);
+                const auto fitted=analogHost.prepareProArtwork(image,analog);
+                check(fitted->image.size()==QSize(88,88)&&fitted->image.pixelColor(0,0).alpha()==255&&fitted->image.pixelColor(87,87).alpha()==255,"Analog Reel cover leaves transparent borders");
+            }
+        }
+        for(int style=23;style<=32;++style)for(int width:{640,1000,1600,2048}){
+            visual::TrackVisualHost auraHost;visual::TrackLayout aura;
+            aura.proPreset=style;aura.canvas=QSize(width,120);aura.artworkEnabled=true;aura=visual::crystalBloomLayout(aura);visual::validateTrackLayout(aura);
+            check(aura.artworkBox==QRect(76,16,88,88),"Crystal Bloom cover geometry");
+            check(aura.title.box.x()==184&&aura.title.box.right()==width-17&&aura.artist.box.right()==width-17,"AURA text area lost width");
+            const auto full=auraHost.prepareIdle(aura);const auto rasters=auraHost.stats().renders;aura.proPanelOpacity=0;aura.proHue=180;const auto clear=auraHost.prepareIdle(aura);
+            check(full->proArt==clear->proArt&&clear->panelGain==0&&clear->proHue==180&&auraHost.stats().renders==rasters,"AURA controls rebuilt header");
+            check(full->proArt->rotors.empty()&&bool(full->proArt->front),"AURA mistaken for ANALOG");
+            const auto &art=*full->proArt;
+            check(art.panel->image.pixelColor(700>width?width-30:700,20).alpha()==255&&art.panel->image.pixelColor(175,20).alpha()==0,"AURA panel boundary");
+            int ornamentPixels=0;bool outside=false,lightOutside=false;
+            for(int y=0;y<120;++y)for(int x=0;x<width;++x){const int a=art.backdrop->image.pixelColor(x,y).alpha();ornamentPixels+=a>0;if(x>=168&&a)outside=true;if(art.light->image.pixelColor(x,y).alpha()&&!a)lightOutside=true;}
+            check(ornamentPixels>1000&&!outside&&!lightOutside,"AURA graphic or light invades text/transparent space");
+            for(const auto dimensions:{QSize(160,80),QSize(80,160),QSize(88,88)}){
+                auto image=std::make_shared<oto::visual::ImageData>();image->image=QImage(dimensions,QImage::Format_RGBA8888_Premultiplied);image->image.fill(Qt::red);
+                const auto fitted=auraHost.prepareProArtwork(image,aura);
+                check(fitted->image.size()==QSize(88,88)&&fitted->image.pixelColor(0,0).alpha()==255&&fitted->image.pixelColor(87,87).alpha()==255,"AURA cover fit leaves transparent borders");
+            }
+        }
         {
             visual::TrackLayout geometry;geometry.canvas=QSize(400,720);geometry.title.box=QRect(90,420,220,70);geometry.artist.box=QRect(90,502,220,40);geometry.artworkBox=QRect(80,160,240,240);
             const auto identity=visual::offsetTextBlock(geometry,0,0);check(identity.title.box==geometry.title.box&&identity.artist.box==geometry.artist.box,"Zero sliders change original text geometry");
@@ -58,6 +225,23 @@ int main(int argc,char **argv) {
         check(withoutCover.title.box.width()>withCover.title.box.width()&&withoutCover.title.box.x()<withCover.title.box.x(),"Disabled cover reserves space");
         layout.title.box=QRect(12,8,600,46);layout.artist.box=QRect(12,65,600,38);
         layout.title.pixelSize=30;layout.artist.pixelSize=22;layout.title.overflow=oto::visual::Overflow::Ellipsis;
+        {
+            core::PlayingCore song;song.start();std::string title,artist;for(int n=0;n<24;++n){title+="Long title and extended original mix / ";artist+="Artist and featured guest / ";}song.observe({core::Playback::Playing,core::Metadata{title,artist}});
+            for(int style=15;style<=32;++style)for(int width:{640,1000,1600}){
+                visual::TrackVisualHost reviewer;visual::TrackLayout reviewLayout;reviewLayout.proPreset=style;reviewLayout.canvas=QSize(width,120);reviewLayout.title.pixelSize=30;reviewLayout.artist.pixelSize=23;
+                reviewLayout=style==15?visual::signalRailLayout(reviewLayout):style==16?visual::duotoneCutLayout(reviewLayout):style==17?visual::openCornersLayout(reviewLayout):style==18?visual::splitCapsuleLayout(reviewLayout):style==19?visual::invertedTensionLayout(reviewLayout):style==20?visual::cassetteLayout(reviewLayout):style==21?visual::vinylLayout(reviewLayout):style==22?visual::reelLayout(reviewLayout):visual::crystalBloomLayout(reviewLayout);
+                for(auto overflow:{oto::visual::Overflow::Ellipsis,oto::visual::Overflow::AutoFit}){
+                    reviewLayout.title.overflow=reviewLayout.artist.overflow=overflow;const auto frame=reviewer.prepare(song.snapshot(),reviewLayout);
+                    check(frame&&frame->title&&frame->artist,"Long metadata lost a text layer");
+                    check(frame->title->image.width()<=reviewLayout.title.box.width()&&frame->title->image.height()<=reviewLayout.title.box.height(),"Long title exceeds viewport");
+                    check(frame->artist->image.width()<=reviewLayout.artist.box.width()&&frame->artist->image.height()<=reviewLayout.artist.box.height(),"Long artist exceeds viewport");
+                }
+                reviewLayout.titlePingPong=reviewLayout.artistPingPong=true;const auto scroll=reviewer.prepare(song.snapshot(),reviewLayout);
+                check(!scroll->title&&!scroll->artist&&scroll->scrollingDistance[0]>0&&scroll->scrollingDistance[1]>0,"Long scrolling metadata did not enter scrolling mode");
+                check(scroll->scrollingViewport[0]==reviewLayout.title.box&&scroll->scrollingViewport[1]==reviewLayout.artist.box,"Scrolling text changed authored viewport");
+                for(const auto &row:scroll->scrollingText)for(const auto &tile:row)check(tile.pixels->image.width()<=2048,"Scrolling text exceeds GPU tile limit");
+            }
+        }
         core::PlayingCore core;core.start();
         check(!host.prepare(core.snapshot(),layout),"Waiting rendered");check(host.stats().renders==0,"Waiting did work");
         core.observe({core::Playback::Playing,core::Metadata{u8"Jóga 🎵 日本語",u8"Björk"}});

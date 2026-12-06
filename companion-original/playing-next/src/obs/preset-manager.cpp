@@ -1,6 +1,7 @@
 #include "playing/ui/i18n.hpp"
 // SPDX-License-Identifier: MIT
 #include "preset-manager.hpp"
+#include "playing/visual/aura-styles.hpp"
 #include "playing/visual/normal-native-layout.hpp"
 #include <QFile>
 #include <QFileInfo>
@@ -29,7 +30,7 @@ namespace playing::presets {
 namespace {
 void require(bool ok,const char* message){if(!ok)throw std::runtime_error(message);}
 QString nameChecked(QString name){name=name.trimmed();require(!name.isEmpty()&&name.size()<=80,playing::ui::text("El nombre debe tener entre 1 y 80 caracteres."));for(const auto c:name)require(!c.isNull()&&c.category()!=QChar::Other_Control&&c.category()!=QChar::Other_Format,playing::ui::text("El nombre contiene caracteres de control."));return name;}
-QJsonObject selection(int normal,int pro){return {{"normal_preset",normal},{"pro_preset",pro},{"preset_family",pro?1:0},{"preset_style",pro?pro:normal}};}
+QJsonObject selection(int normal,int pro){return {{"normal_preset",normal},{"pro_preset",pro},{"preset_family",(pro>=25&&pro<=34)?4:(pro>=22&&pro<=24)?3:(pro>=17&&pro<=21)?2:pro?1:0},{"preset_style",pro?pro:normal}};}
 QString baseOf(const QJsonObject& value){const int normal=value.value("normal_preset").toInt(),pro=value.value("pro_preset").toInt();for(const auto& e:builtins())if(e.appearance.value("normal_preset").toInt()==normal&&e.appearance.value("pro_preset").toInt()==pro)return e.id;for(const auto& alias:visual::normal::normalAliases())if(alias.setting==normal)for(const auto& e:visual::normal::normalCatalogue())if(e.preset==alias.preset)return "normal:"+QString::fromStdString(e.id);throw std::runtime_error(playing::ui::text("Estilo base desconocido."));}
 QJsonObject emptyDocument(){return {{"version",1},{"presets",QJsonArray{}},{"favorites",QJsonArray{}}};}
 QVector<Entry> decode(const QJsonObject& document){
@@ -50,7 +51,8 @@ const QVector<Entry>& builtins(){static const auto values=[] {
     QVector<Entry> list;list.append({"basic","Texto manual",{},0,defaults(0,0)});
     for(const auto& e:visual::normal::normalCatalogue())list.append({"normal:"+QString::fromStdString(e.id),QString::fromStdString(e.name),{},0,defaults(e.setting,0)});
     const char* names[]={"Neon Club","Solo texto horizontal","Solo texto vertical","Vinyl Classic","Minimal","Glassmorph","Urban","Waveform","HUD","Particles","Liquid","Vertical Retro","Vertical Glass","Vertical Vinyl","Vertical Urban","Vertical Liquid"};
-    for(int i=0;i<16;++i)list.append({"pro:"+QString::number(i+1),QString::fromUtf8(names[i]),{},1,defaults(0,i+1)});return list;
+    for(int i=0;i<16;++i)list.append({"pro:"+QString::number(i+1),QString::fromUtf8(names[i]),{},1,defaults(0,i+1)});
+    list.append({"edge:signal-rail","EDGE — Signal Rail",{},1,defaults(0,17)});list.append({"edge:duotone-cut","EDGE — Duotone Cut",{},1,defaults(0,18)});list.append({"edge:open-corners","EDGE — Open Corners",{},1,defaults(0,19)});list.append({"edge:split-capsule","EDGE — Split Capsule",{},1,defaults(0,20)});list.append({"edge:inverted-tension","EDGE — Inverted Tension",{},1,defaults(0,21)});list.append({"analog:cassette","ANALOG — Cassette",{},1,defaults(0,22)});list.append({"analog:vinyl","ANALOG — Vinyl",{},1,defaults(0,23)});list.append({"analog:reel","ANALOG — Reel",{},1,defaults(0,24)});for(std::size_t i=0;i<visual::auraStyles().size();++i){const auto &style=visual::auraStyles()[i];list.append({QStringLiteral("aura:")+QString::fromLatin1(style.id),QStringLiteral("AURA — ")+QString::fromLatin1(style.name),{},1,defaults(0,int(25+i))});}return list;
 }();return values;}
 QStringList visualKeys(){return {"normal_preset","pro_preset","preset_family","preset_style","canvas_width","canvas_height","text_layout","text_offset_x","text_offset_y","text_title_font","text_artist_font","text_title_color","text_artist_color","text_margin","text_line_gap","text_top_distance","text_image_gap","text_cover_size","artwork_enabled","artwork_x","artwork_y","artwork_width","artwork_height","title_x","title_y","title_width","title_height","artist_x","artist_y","artist_width","artist_height","title_align","artist_align","title_overflow","artist_overflow","title_minimum","artist_minimum","normal_transition","normal_duration","normal_gap","normal_speed","normal_pause","transition_whole","pro_hue","pro_light_intensity","pro_light_pulse","pro_panel_opacity","animation_speed","title_outline_width","title_outline_color","title_shadow_offset","title_shadow_color","artist_outline_width","artist_outline_color","artist_shadow_offset","artist_shadow_color"};}
 void validate(const QJsonObject& appearance){
@@ -66,11 +68,11 @@ void validate(const QJsonObject& appearance){
         else if(key=="pro_light_intensity"||key=="pro_panel_opacity")high=100;
         else if(key=="canvas_width"||key=="canvas_height")low=64;
         else if(key.endsWith("_overflow"))high=4;else if(key.endsWith("_align")||key=="normal_transition"||key=="text_layout")high=2;
-        else if(key=="preset_family")high=1;else if(key=="pro_preset")high=16;
+        else if(key=="preset_family")high=4;else if(key=="pro_preset")high=34;
         require(it->isDouble()&&std::isfinite(n)&&std::floor(n)==n&&n>=low&&n<=high,playing::ui::text("Ajuste visual fuera de rango."));
     }
     require(appearance.contains("normal_preset")&&appearance.contains("pro_preset")&&!(appearance.value("normal_preset").toInt()&&appearance.value("pro_preset").toInt()),playing::ui::text("Selección de estilo inválida."));baseOf(appearance);
-    const int pro=appearance.value("pro_preset").toInt();require(appearance.value("preset_family").toInt()==(pro?1:0)&&appearance.value("preset_style").toInt()==appearance.value(pro?"pro_preset":"normal_preset").toInt(),playing::ui::text("Selectores de estilo incompatibles."));
+    const int pro=appearance.value("pro_preset").toInt();require(appearance.value("preset_family").toInt()==((pro>=25&&pro<=34)?4:(pro>=22&&pro<=24)?3:(pro>=17&&pro<=21)?2:pro?1:0)&&appearance.value("preset_style").toInt()==appearance.value(pro?"pro_preset":"normal_preset").toInt(),playing::ui::text("Selectores de estilo incompatibles."));
 }
 QJsonObject capture(const QJsonObject& settings){QJsonObject result;for(const auto& key:visualKeys())if(settings.contains(key))result.insert(key,settings.value(key));const int normal=result.value("normal_preset").toInt(),pro=result.value("pro_preset").toInt();const auto selected=selection(normal,pro);for(auto it=selected.begin();it!=selected.end();++it)result.insert(it.key(),it.value());validate(result);return result;}
 QByteArray encodePreset(const Entry& entry){

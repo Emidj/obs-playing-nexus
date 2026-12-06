@@ -1,6 +1,6 @@
 // Validate real GPU captures; decorations cannot satisfy the text-scroll gate.
 const fs=require('fs'),path=require('path');
-const sharp=require('C:/NEXUS-Development/.cache/codex-runtimes/codex-primary-runtime/dependencies/node/node_modules/sharp');
+const sharp=require('C:/Users/emidj/.cache/codex-runtimes/codex-primary-runtime/dependencies/node/node_modules/sharp');
 (async()=>{
  const dir=process.argv[2],out=process.argv[3];
  if(!dir||!out)throw new Error('Require native gallery and report path');

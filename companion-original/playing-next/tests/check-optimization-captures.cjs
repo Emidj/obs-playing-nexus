@@ -1,5 +1,5 @@
 const fs=require('fs'),path=require('path');
-const sharp=require('C:/NEXUS-Development/.cache/codex-runtimes/codex-primary-runtime/dependencies/node/node_modules/sharp');
+const sharp=require('C:/Users/emidj/.cache/codex-runtimes/codex-primary-runtime/dependencies/node/node_modules/sharp');
 (async()=>{
  const [dir,out]=process.argv.slice(2),images={};
  for(const name of ['static-a','static-b','vinyl-a','vinyl-b','changed','static-final']){

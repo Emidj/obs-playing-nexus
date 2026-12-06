@@ -1,5 +1,5 @@
 const fs=require('fs'),path=require('path');
-const sharp=require('C:/NEXUS-Development/.cache/codex-runtimes/codex-primary-runtime/dependencies/node/node_modules/sharp');
+const sharp=require('C:/Users/emidj/.cache/codex-runtimes/codex-primary-runtime/dependencies/node/node_modules/sharp');
 (async()=>{const [dir,out]=process.argv.slice(2),cases=[];
  const files=fs.readdirSync(dir).filter(f=>f.endsWith('-transition-base.png'));
  if(files.length!==26)throw new Error('Require all 23 NORMAL and 3 aliases');

@@ -88,9 +88,9 @@ En el build actual `work/core-phase08h-build`, Qt6_DIR ya apunta al SDKQt6.8.3:
 ```powershell
 cmake -S playing-next -B work/core-phase08h-build `
   -DPLAYING_BUILD_SHARED_VISUAL=ON -DPLAYING_BUILD_VISUAL_OBS_PROBE=ON `
-  '-DPLAYING_SHARED_ROOT=C:/NEXUS-Dependencies/OBS Twitch alerts/OBS Twitch Overlays' `
-  '-Dlibobs_DIR=C:/NEXUS-Dependencies/OBS Twitch alerts/OBS Twitch Overlays/.deps/cmake' `
-  '-DCMAKE_PREFIX_PATH=C:/NEXUS-Dependencies/OBS Twitch alerts/OBS Twitch Overlays/.deps/obs-deps-2025-07-11-x64;C:/NEXUS-Dependencies/OBS Twitch alerts/OBS Twitch Overlays/.deps/obs-deps-qt6-2025-07-11-x64;C:/NEXUS-Dependencies/OBS Twitch alerts/OBS Twitch Overlays/.deps'
+  '-DPLAYING_SHARED_ROOT=C:/Users/emidj/Desktop/OBS Twitch alerts/OBS Twitch Overlays' `
+  '-Dlibobs_DIR=C:/Users/emidj/Desktop/OBS Twitch alerts/OBS Twitch Overlays/.deps/cmake' `
+  '-DCMAKE_PREFIX_PATH=C:/Users/emidj/Desktop/OBS Twitch alerts/OBS Twitch Overlays/.deps/obs-deps-2025-07-11-x64;C:/Users/emidj/Desktop/OBS Twitch alerts/OBS Twitch Overlays/.deps/obs-deps-qt6-2025-07-11-x64;C:/Users/emidj/Desktop/OBS Twitch alerts/OBS Twitch Overlays/.deps'
 cmake --build work/core-phase08h-build --config RelWithDebInfo --parallel 2
 ctest --test-dir work/core-phase08h-build -C RelWithDebInfo -V
 ./playing-next/tests/run-visual-obs-matrix.ps1 -WorkRoot work/phase09-new-matrix

@@ -54,8 +54,8 @@ local function pulse()
   stage=1
  else
   local s=read()
-  if stage==1 and s.frames==26 then
-   check(s.sessions==1 and s.consumers==26 and s.animation,'Catalogue did not share demand');gallery('short');if whole then gallery('transition-base');gallery('transition-full');gallery('transition-half')end;stage=2
+  if stage==1 and s.frames==26 and s.title=='Lipstick' then
+   check(s.sessions==1 and s.consumers==26 and s.animation,'Catalogue did not share demand: sessions='..tostring(s.sessions)..', consumers='..tostring(s.consumers)..', animation='..tostring(s.animation));gallery('short');if whole then gallery('transition-base');gallery('transition-full');gallery('transition-half')end;stage=2
   elseif stage==2 and s.captures==captures then
    check(s.capturePixels>0,'Gallery GPU empty');waitTick=ticks;stage=3
   elseif stage==3 and ticks-waitTick>=12 then gallery('motion');stage=4

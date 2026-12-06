@@ -1,4 +1,4 @@
-param([string]$Installer='work/phase28-release/OBS-Playing-Next-Setup-1.0.0-rc1.exe',[string]$WorkRoot='work/phase28-installed-companion',[string]$EvidencePrefix='phase28-installed-companion')
+param([string]$Installer='work/phase28-release/OBS-Playing-Next-Setup-1.0.0-rc1.exe',[string]$WorkRoot='work/phase28-installed-companion',[string]$EvidencePrefix='phase28-installed-companion',[string]$BuildRoot='work/core-phase08h-build')
 $ErrorActionPreference='Stop'
 $workspace=(Resolve-Path (Join-Path $PSScriptRoot '../..')).Path
 $root=[IO.Path]::GetFullPath((Join-Path $workspace $WorkRoot))
@@ -10,8 +10,8 @@ $install=Start-Process $exe -ArgumentList @('/install','/role','companion','/tar
 $install.WaitForExit();if($install.ExitCode -ne 0){throw 'Companion install failed'}
 $oldPath=$env:PATH
 try{
- $env:PATH='C:/NEXUS-Development/Desktop/OBS Twitch alerts/OBS Twitch Overlays/.deps/obs-deps-qt6-2025-07-11-x64/bin;'+$oldPath
- $result=& (Join-Path $workspace 'work/core-phase08h-build/RelWithDebInfo/playing-companion-executable-tests.exe') (Join-Path $app 'obs-playing-companion.exe') (Join-Path $app 'obs-playing-db.dll') --portable 2>&1
+ $env:PATH='C:/Users/emidj/Desktop/OBS Twitch alerts/OBS Twitch Overlays/.deps/obs-deps-qt6-2025-07-11-x64/bin;'+$oldPath
+ $result=& (Join-Path $workspace ($BuildRoot+'/RelWithDebInfo/playing-companion-executable-tests.exe')) (Join-Path $app 'obs-playing-companion.exe') (Join-Path $app 'obs-playing-db.dll') --portable 2>&1
  if($LASTEXITCODE -ne 0){throw 'Installed Companion lifecycle failed'}
  $result|Set-Content (Join-Path $workspace "outputs/$EvidencePrefix.txt")
 }finally{$env:PATH=$oldPath}

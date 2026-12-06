@@ -1,6 +1,6 @@
 // Independent RGBA gates against direct draws, not renderer counters.
 const fs=require('fs'),path=require('path');
-const sharp=require('C:/NEXUS-Development/.cache/codex-runtimes/codex-primary-runtime/dependencies/node/node_modules/sharp');
+const sharp=require('C:/Users/emidj/.cache/codex-runtimes/codex-primary-runtime/dependencies/node/node_modules/sharp');
 const [dir,out]=process.argv.slice(2);
 async function load(file){const {data,info}=await sharp(path.join(dir,file)).ensureAlpha().raw().toBuffer({resolveWithObject:true});return {data,...info};}
 function sum(image,box){let a=0,x=0,y=0;const r=box||[0,0,image.width,image.height];for(let py=r[1];py<r[3];py++)for(let px=r[0];px<r[2];px++){const alpha=image.data[(py*image.width+px)*4+3];a+=alpha;x+=px*alpha;y+=py*alpha;}return {alpha:a,x:a?x/a:0,y:a?y/a:0};}

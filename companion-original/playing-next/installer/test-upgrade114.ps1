@@ -1,11 +1,11 @@
-param([string]$Installer,[string]$WorkRoot,[switch]$ExpectRejection)
+param([string]$Installer,[string]$WorkRoot,[switch]$ExpectRejection,[string]$PreviousInstaller='outputs/OBS-Playing-NEXUS-Setup-1.1.4.exe')
 $ErrorActionPreference='Stop'
 $workspace=(Resolve-Path "$PSScriptRoot/../..").Path
 $root=[IO.Path]::GetFullPath((Join-Path $workspace $WorkRoot))
 if(-not $root.StartsWith((Join-Path $workspace 'work')+'\',[StringComparison]::OrdinalIgnoreCase) -or (Test-Path $root)){throw 'New work fixture required'}
 New-Item -ItemType Directory $root|Out-Null
 $flags=[Reflection.BindingFlags]'NonPublic,Static'
-$old=[Reflection.Assembly]::LoadFrom((Resolve-Path 'outputs/OBS-Playing-NEXUS-Setup-1.1.4.exe').Path)
+$old=[Reflection.Assembly]::LoadFrom((Resolve-Path $PreviousInstaller).Path)
 $new=[Reflection.Assembly]::LoadFrom((Resolve-Path $Installer).Path)
 $common=Join-Path $root 'ProgramData/obs-studio/plugins'
 foreach($a in @($old,$new)){$a.GetType('ModernInstaller').GetField('CommonRoot',$flags).SetValue($null,$common)}
@@ -29,7 +29,7 @@ foreach($layout in @('modern-standard','modern-portable','legacy','companion')){
  try{Call $new Install @($role,$obs,$false,0)|Out-Null}catch{if(-not $ExpectRejection){throw};$rejected=$true}
  if($ExpectRejection){if($layout.StartsWith('modern') -or $layout -eq 'legacy'){if(-not $rejected -or (Get-FileHash $state).Hash -ne $before){throw 'Expected untouched invalid-record reproduction'}};"REPRODUCED $layout rejection=$rejected";continue}
  $record=Get-Content $state -Raw|ConvertFrom-Json
- if($record.Version -ne '1.1.5'){throw 'Upgrade version mismatch'}
+ if($record.Version -ne $new.GetType('Engine').GetField('Version',$flags).GetRawConstantValue()){throw 'Upgrade version mismatch'}
  foreach($f in $record.Files){if((Get-FileHash (Join-Path $payload $f.Path)).Hash -ne $f.Hash){throw 'Upgrade payload mismatch'}}
  $checks++
  Call $new Install @($role,$obs,$false,0)|Out-Null;$checks++

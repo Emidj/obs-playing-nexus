@@ -22,6 +22,7 @@
 #include "playing/obs/session-host.hpp"
 #include "playing/visual/obs-track-renderer.hpp"
 #include "playing/visual/text-only-layout.hpp"
+#include "playing/visual/edge-motion.hpp"
 #include <QGuiApplication>
 #include <QMetaObject>
 #include <QThread>
@@ -59,6 +60,7 @@ namespace {
 using namespace playing;
 #ifdef PLAYING_SOURCE_TEST_HOOKS
 struct RenderObservation {std::string title;std::uint64_t renderNs,videoNs;};
+struct MotionObservation {std::uint64_t renderNs,videoNs;double phase;};
 #endif
 struct State {
     std::mutex mutex;
@@ -80,6 +82,7 @@ struct State {
     visual::TrackLayout textLayout;
     std::string error;
     bool active=false,closed=false;
+    visual::EdgeMotionClock edgeMotion; // State mutex; sampled only by video render.
     bool tickerDemand=false;
     std::chrono::steady_clock::time_point tickerDeadline{};
     bool retainAppearance=false;
@@ -94,6 +97,8 @@ struct State {
 #ifdef PLAYING_SOURCE_TEST_HOOKS
     std::atomic<bool> profileTrace{false};
     std::vector<RenderObservation> profileEvents; // State mutex; bounded128.
+    std::atomic<bool> motionTrace{false};
+    std::vector<MotionObservation> motionEvents; // Test-only, bounded 900 video frames.
 #endif
 };
 struct Source { std::shared_ptr<State> state=std::make_shared<State>();obs_source_t *source=nullptr; };
@@ -146,9 +151,9 @@ visual::TrackLayout configuredLayout(obs_data_t *settings) {
     try{visual::animation::program(value.animationProfile);}catch(const std::invalid_argument&){value.animationProfile=0;}
     value.normalPreset=integer("normal_preset",0,4096);
     const int proSelection=integer("pro_preset",0,4096);
-    value.proPreset=proSelection==1?1:proSelection==4?2:proSelection==5?3:proSelection==6?4:proSelection==7?5:proSelection==8?6:proSelection==9?7:proSelection==10?8:proSelection==11?9:proSelection==12?10:proSelection==13?11:proSelection==14?12:proSelection==15?13:proSelection==16?14:0;
+    value.proPreset=(proSelection>=25&&proSelection<=34)?proSelection-2:proSelection==1?1:proSelection==4?2:proSelection==5?3:proSelection==6?4:proSelection==7?5:proSelection==8?6:proSelection==9?7:proSelection==10?8:proSelection==11?9:proSelection==12?10:proSelection==13?11:proSelection==14?12:proSelection==15?13:proSelection==16?14:proSelection==17?15:proSelection==18?16:proSelection==19?17:proSelection==20?18:proSelection==21?19:proSelection==22?20:proSelection==23?21:proSelection==24?22:proSelection==25?23:0;
     value.proPanelOpacity=integer("pro_panel_opacity",0,100);value.proHue=integer("pro_hue",0,360);value.proLightIntensity=integer("pro_light_intensity",0,100);value.proLightPulse=obs_data_get_bool(settings,"pro_light_pulse");
-    if(proSelection>=1&&proSelection<=16)value.normalPreset=0;
+    if(proSelection>=1&&proSelection<=34)value.normalPreset=0;
     if(value.normalPreset)try{visual::normal::presetFromSetting(value.normalPreset);}catch(const std::invalid_argument&){value.normalPreset=0;}
     value.normalTransition=static_cast<visual::normal::Transition>(integer("normal_transition",0,2));
     value.normalDuration=integer("normal_duration",200,2000);value.normalGap=integer("normal_gap",0,80);
@@ -228,7 +233,7 @@ visual::TrackLayout configuredLayout(obs_data_t *settings) {
             value.artist.box=QRect(textLeft,top+titleHeight+lineGap,right-textLeft,artistHeight);
         }
     }
-    if(value.proPreset>=10){
+    if(value.proPreset>=10&&value.proPreset<=14){
         const int w=value.canvas.width(),h=value.canvas.height(),margin=12;
         if(!obs_data_has_user_value(settings,"text_title_font"))value.title.pixelSize=value.proPreset==13?28:value.proPreset>=11?32:36;
         if(!obs_data_has_user_value(settings,"text_artist_font"))value.artist.pixelSize=value.proPreset==13?26:value.proPreset>=11?28:30;
@@ -254,6 +259,34 @@ visual::TrackLayout configuredLayout(obs_data_t *settings) {
         const int top=automatic-start;
         obs_data_set_default_int(settings,"text_top_distance",automatic);
         value.title.box=QRect(left,top,right-left,titleHeight);value.artist.box=QRect(left,top+relative,right-left,artistHeight);
+    }
+    if(visual::isEdgeStyle(value.proPreset)){
+        if(!obs_data_has_user_value(settings,"canvas_width"))value.canvas.setWidth(1000);
+        if(!obs_data_has_user_value(settings,"canvas_height"))value.canvas.setHeight(120);
+        value=value.proPreset==19?visual::invertedTensionLayout(value):value.proPreset==18?visual::splitCapsuleLayout(value):value.proPreset==17?visual::openCornersLayout(value):value.proPreset==16?visual::duotoneCutLayout(value):visual::signalRailLayout(value);
+        if(!obs_data_has_user_value(settings,"pro_panel_opacity"))value.proPanelOpacity=(value.proPreset==16||value.proPreset==18||value.proPreset==19)?100:0;
+        if(!obs_data_has_user_value(settings,"text_title_font")){value.title.family="Segoe UI";value.title.pixelSize=30;}
+        if(!obs_data_has_user_value(settings,"text_artist_font")){value.artist.family="Segoe UI";value.artist.pixelSize=23;}
+        if(!obs_data_has_user_value(settings,"text_artist_color"))value.artist.color=QColor("#F5F5F5");
+        if((value.proPreset==16||value.proPreset==19)&&!obs_data_has_user_value(settings,"text_title_color"))value.title.color=QColor("#11151B");
+    }
+    if(visual::isAnalogStyle(value.proPreset)){
+        if(!obs_data_has_user_value(settings,"canvas_width"))value.canvas.setWidth(1000);
+        if(!obs_data_has_user_value(settings,"canvas_height"))value.canvas.setHeight(120);
+        value=value.proPreset==22?visual::reelLayout(value):value.proPreset==21?visual::vinylLayout(value):visual::cassetteLayout(value);
+        if(!obs_data_has_user_value(settings,"pro_panel_opacity"))value.proPanelOpacity=0;
+        if(!obs_data_has_user_value(settings,"text_title_font")){value.title.family="Segoe UI";value.title.pixelSize=30;}
+        if(!obs_data_has_user_value(settings,"text_artist_font")){value.artist.family="Segoe UI";value.artist.pixelSize=23;}
+        if(!obs_data_has_user_value(settings,"text_artist_color"))value.artist.color=QColor("#CED4DB");
+    }
+    if(visual::isAuraStyle(value.proPreset)){
+        if(!obs_data_has_user_value(settings,"canvas_width"))value.canvas.setWidth(1000);
+        if(!obs_data_has_user_value(settings,"canvas_height"))value.canvas.setHeight(120);
+        value=visual::crystalBloomLayout(value);
+        if(!obs_data_has_user_value(settings,"pro_panel_opacity"))value.proPanelOpacity=0;
+        if(!obs_data_has_user_value(settings,"text_title_font")){value.title.family="Segoe UI";value.title.pixelSize=30;}
+        if(!obs_data_has_user_value(settings,"text_artist_font")){value.artist.family="Segoe UI";value.artist.pixelSize=23;}
+        if(!obs_data_has_user_value(settings,"text_artist_color"))value.artist.color=value.proPreset==23?QColor("#E3B6FF"):QColor(QString::fromLatin1(visual::auraStyles()[std::size_t(value.proPreset-23)].rim)).lighter(145);
     }
     if(!value.normalPreset&&(value.proPreset||textLayout))value=visual::offsetTextBlock(value,integer("text_offset_x",-2048,2048),integer("text_offset_y",-2048,2048));
     for(std::size_t i=0;i<2;++i){const std::string prefix=i?"artist_":"title_";auto &effect=value.textEffects[i];effect.outline=integer((prefix+"outline_width").c_str(),0,8);effect.shadow=integer((prefix+"shadow_offset").c_str(),0,8);const auto color=[&](const char *suffix){const auto rgba=uint32_t(obs_data_get_int(settings,(prefix+suffix).c_str()));return QColor(rgba&255,(rgba>>8)&255,(rgba>>16)&255,(rgba>>24)&255);};effect.outlineColor=color("outline_color");effect.shadowColor=color("shadow_color");if(value.normalPreset)value.normalText[i].effects=effect;}
@@ -422,7 +455,7 @@ void destroy(void *data) noexcept {
 }
 void activity(void *data,bool value) noexcept {
     auto state=static_cast<Source *>(data)->state;
-    {std::lock_guard<std::mutex> lock(state->mutex);state->active=value;++state->revision;}
+    {std::lock_guard<std::mutex> lock(state->mutex);state->active=value;if(!value)state->edgeMotion.pause();++state->revision;}
     {std::lock_guard<std::mutex> lock(state->mutex);if(!value&&!state->tickerDemand)state->consumer->publication.publish({});}
     command(state);
 }
@@ -432,14 +465,26 @@ void render(void *data,gs_effect_t *) noexcept {
     auto state=static_cast<Source *>(data)->state;
     {std::lock_guard<std::mutex> lock(state->mutex);if(!state->active||state->closed||(state->revision!=state->applied.load()&&!state->retainAppearance))return;}
     const auto frame=state->consumer->publication.read();if(!frame)return;
+    double edgePhase=-1;
+    {std::lock_guard<std::mutex> lock(state->mutex);
+     if(visual::isEdgeStyle(frame->proStyle)||visual::isAnalogStyle(frame->proStyle)||visual::isAuraStyle(frame->proStyle)){
+         if(frame->snapshot&&frame->snapshot->playback==core::Playback::Playing&&(visual::isAnalogStyle(frame->proStyle)||frame->lightGain>0))
+             edgePhase=state->edgeMotion.sample(obs_get_video_frame_time(),state->textLayout.animationSpeed);
+         else{edgePhase=state->edgeMotion.phase();state->edgeMotion.pause();}
+     }else state->edgeMotion.pause();}
     try {
         std::lock_guard<std::mutex> lock(service.graphicsMutex);
         if(service.closing.load())return;
         if(!service.renderer)service.renderer=std::make_unique<oto::ObsVisualRenderer>();
         if(!service.transitionSurface)service.transitionSurface=std::make_unique<visual::TransitionSurface>();
-        visual::drawTrack(*service.renderer,frame,true,service.transitionSurface.get());
+        visual::drawTrack(*service.renderer,frame,true,service.transitionSurface.get(),edgePhase);
         service.uploads=service.renderer->stats().uploads;service.draws=service.renderer->stats().draws;
 #ifdef PLAYING_SOURCE_TEST_HOOKS
+        if(state->motionTrace.load(std::memory_order_relaxed)){
+            const auto video=obs_get_video_frame_time();std::lock_guard<std::mutex> traceLock(state->mutex);
+            if(state->motionEvents.size()<900&&(state->motionEvents.empty()||state->motionEvents.back().videoNs!=video))
+                state->motionEvents.push_back({os_gettime_ns(),video,edgePhase>=0?edgePhase:frame->borderSweep});
+        }
         if(state->profileTrace.load(std::memory_order_relaxed)&&frame->snapshot&&frame->snapshot->track&&frame->normalSample.transition.alpha>=.05){
             std::lock_guard<std::mutex> traceLock(state->mutex);
             const auto &title=frame->snapshot->track->title;
@@ -515,7 +560,7 @@ bool visibility(obs_properties_t *props,obs_property_t *,obs_data_t *settings) {
     for(const auto key:advanced)obs_property_set_visible(obs_properties_get(props,key),true);
     for(const auto key:layout)obs_property_set_visible(obs_properties_get(props,key),true);
     const auto proSelection=obs_data_get_int(settings,"pro_preset");
-    const bool pro=proSelection==1||proSelection==4||proSelection==5||proSelection==6||proSelection==7||proSelection==8||proSelection==9||proSelection==10||proSelection==11||proSelection==12||proSelection==13||proSelection==14||proSelection==15||proSelection==16,proText=proSelection==2||proSelection==3;
+    const bool pro=proSelection==1||proSelection==4||proSelection==5||proSelection==6||proSelection==7||proSelection==8||proSelection==9||proSelection==10||proSelection==11||proSelection==12||proSelection==13||proSelection==14||proSelection==15||proSelection==16||proSelection==17||proSelection==18||proSelection==19||proSelection==20||proSelection==21||proSelection==22||proSelection==23||proSelection==24||(proSelection>=25&&proSelection<=34),proText=proSelection==2||proSelection==3;
     const bool normal=!pro&&!proText&&obs_data_get_int(settings,"normal_preset")!=0;
     const bool automatic=!normal&&(pro||proText||obs_data_get_int(settings,"text_layout")!=0),cover=!normal&&obs_data_get_bool(settings,"artwork_enabled");
     obs_property_set_enabled(obs_properties_get(props,"normal_preset"),true);
@@ -584,8 +629,8 @@ bool textOrientation(obs_properties_t *props,obs_property_t *property,obs_data_t
     if(property&&std::string(obs_property_name(property))=="pro_preset"&&obs_data_get_int(settings,"pro_preset")!=0)obs_data_set_int(settings,"normal_preset",0);
     const auto selection=obs_data_get_int(settings,"pro_preset");
     const auto direction=selection==3?2:selection==2?1:obs_data_get_int(settings,"text_layout");
-    const bool pro=obs_data_get_int(settings,"pro_preset")==1||obs_data_get_int(settings,"pro_preset")==4||obs_data_get_int(settings,"pro_preset")==5||obs_data_get_int(settings,"pro_preset")==6||obs_data_get_int(settings,"pro_preset")==7||obs_data_get_int(settings,"pro_preset")==8||obs_data_get_int(settings,"pro_preset")==9||obs_data_get_int(settings,"pro_preset")==10||obs_data_get_int(settings,"pro_preset")==11||obs_data_get_int(settings,"pro_preset")==12||obs_data_get_int(settings,"pro_preset")==13||obs_data_get_int(settings,"pro_preset")==14||obs_data_get_int(settings,"pro_preset")==15||obs_data_get_int(settings,"pro_preset")==16;
-    obs_data_set_default_int(settings,"canvas_width",pro?(selection==16?480:selection==15?384:selection==14?400:selection==13?416:selection==12?480:960):(direction==2?320:640));obs_data_set_default_int(settings,"canvas_height",pro?(selection>=12?720:obs_data_get_int(settings,"pro_preset")>=7?320:obs_data_get_int(settings,"pro_preset")>=5?280:367):(direction==2?360:120));
+    const bool pro=obs_data_get_int(settings,"pro_preset")==1||obs_data_get_int(settings,"pro_preset")==4||obs_data_get_int(settings,"pro_preset")==5||obs_data_get_int(settings,"pro_preset")==6||obs_data_get_int(settings,"pro_preset")==7||obs_data_get_int(settings,"pro_preset")==8||obs_data_get_int(settings,"pro_preset")==9||obs_data_get_int(settings,"pro_preset")==10||obs_data_get_int(settings,"pro_preset")==11||obs_data_get_int(settings,"pro_preset")==12||obs_data_get_int(settings,"pro_preset")==13||obs_data_get_int(settings,"pro_preset")==14||obs_data_get_int(settings,"pro_preset")==15||obs_data_get_int(settings,"pro_preset")==16||selection==17||selection==18||selection==19||selection==20||selection==21||selection==22||selection==23||selection==24||(selection>=25&&selection<=34);
+    obs_data_set_default_int(settings,"canvas_width",(selection>=17&&selection<=34)?1000:pro?(selection==16?480:selection==15?384:selection==14?400:selection==13?416:selection==12?480:960):(direction==2?320:640));obs_data_set_default_int(settings,"canvas_height",(selection>=17&&selection<=34)?120:pro?(selection>=12?720:obs_data_get_int(settings,"pro_preset")>=7?320:obs_data_get_int(settings,"pro_preset")>=5?280:367):(direction==2?360:120));
     return visibility(props,nullptr,settings);
 }
 bool classicSelection(obs_properties_t *props,obs_property_t *,obs_data_t *settings){
@@ -594,14 +639,20 @@ bool classicSelection(obs_properties_t *props,obs_property_t *,obs_data_t *setti
     return visibility(props,nullptr,settings);
 }
 int presetFamily(obs_data_t *settings){
-    if(obs_data_has_user_value(settings,"preset_family"))return obs_data_get_int(settings,"preset_family")==1?1:0;
+    if(obs_data_has_user_value(settings,"preset_family"))return int(std::clamp<long long>(obs_data_get_int(settings,"preset_family"),0,4));
+    if(obs_data_get_int(settings,"pro_preset")>=25&&obs_data_get_int(settings,"pro_preset")<=34)return 4;
+    if(obs_data_get_int(settings,"pro_preset")>=22&&obs_data_get_int(settings,"pro_preset")<=24)return 3;
+    if(obs_data_get_int(settings,"pro_preset")>=17&&obs_data_get_int(settings,"pro_preset")<=21)return 2;
     return obs_data_get_int(settings,"normal_preset")!=0&&obs_data_get_int(settings,"pro_preset")==0?0:1;
 }
 bool populateStyle(obs_properties_t *props,obs_data_t *settings){
     props=rootProperties(props);
     const int family=presetFamily(settings);auto *style=obs_properties_get(props,"preset_style");obs_property_list_clear(style);
     obs_property_list_add_int(style,playing::ui::text("Seleccionar estilo"),0);
-    if(family){
+    if(family==4){for(std::size_t i=0;i<visual::auraStyles().size();++i)obs_property_list_add_int(style,visual::auraStyles()[i].name,int(25+i));}
+    else if(family==3){obs_property_list_add_int(style,"Cassette",22);obs_property_list_add_int(style,"Vinyl",23);obs_property_list_add_int(style,"Reel",24);}
+    else if(family==2){obs_property_list_add_int(style,"Signal Rail",17);obs_property_list_add_int(style,"Duotone Cut",18);obs_property_list_add_int(style,"Open Corners",19);obs_property_list_add_int(style,"Split Capsule",20);obs_property_list_add_int(style,"Inverted Tension",21);}
+    else if(family){
         obs_property_list_add_int(style,"Neon Club",1);obs_property_list_add_int(style,"Vinyl Classic",4);obs_property_list_add_int(style,"Minimal",5);obs_property_list_add_int(style,"Glassmorph",6);obs_property_list_add_int(style,"Urban",7);obs_property_list_add_int(style,"Waveform",8);obs_property_list_add_int(style,"HUD",9);obs_property_list_add_int(style,"Particles",10);obs_property_list_add_int(style,"Liquid",11);obs_property_list_add_int(style,"Vertical Retro",12);obs_property_list_add_int(style,"Vertical Glass",13);obs_property_list_add_int(style,"Vertical Vinyl",14);obs_property_list_add_int(style,"Vertical Urban",15);obs_property_list_add_int(style,"Vertical Liquid",16);
         obs_property_list_add_int(style,playing::ui::text("Solo texto horizontal"),2);obs_property_list_add_int(style,playing::ui::text("Solo texto vertical"),3);
     }else{
@@ -616,9 +667,9 @@ bool populateStyle(obs_properties_t *props,obs_data_t *settings){
 bool categoryChanged(obs_properties_t *props,obs_property_t *,obs_data_t *settings){
     props=rootProperties(props);
     const int family=presetFamily(settings);
-    if((family&&obs_data_get_int(settings,"normal_preset")!=0)||(!family&&obs_data_get_int(settings,"pro_preset")!=0)){
+    if((family==4&&(obs_data_get_int(settings,"pro_preset")<25||obs_data_get_int(settings,"pro_preset")>34))||(family==3&&(obs_data_get_int(settings,"pro_preset")<22||obs_data_get_int(settings,"pro_preset")>24))||(family==2&&(obs_data_get_int(settings,"pro_preset")<17||obs_data_get_int(settings,"pro_preset")>21))||(family==1&&(obs_data_get_int(settings,"normal_preset")!=0||obs_data_get_int(settings,"pro_preset")>=17))||(!family&&obs_data_get_int(settings,"pro_preset")!=0)){
         obs_data_set_int(settings,"normal_preset",family?0:visual::normal::normalCatalogue().front().setting);
-        obs_data_set_int(settings,"pro_preset",family?1:0);
+        obs_data_set_int(settings,"pro_preset",family==4?25:family==3?22:family==2?17:family?1:0);
     }
     populateStyle(props,settings);return textOrientation(props,nullptr,settings);
 }
@@ -810,7 +861,7 @@ obs_properties_t *properties(void *data) {
     auto mode=obs_properties_add_list(sectionFor("mode"),"mode",playing::ui::text("Lectura"),OBS_COMBO_TYPE_LIST,OBS_COMBO_FORMAT_INT);
     obs_property_list_add_int(mode,playing::ui::text("Automatic"),0);obs_property_list_add_int(mode,playing::ui::text("History"),1);
     auto category=obs_properties_add_list(sectionFor("preset_family"),"preset_family",playing::ui::text("Categoria"),OBS_COMBO_TYPE_LIST,OBS_COMBO_FORMAT_INT);
-    obs_property_list_add_int(category,playing::ui::text("Clasicos"),0);obs_property_list_add_int(category,"PRO",1);obs_property_set_modified_callback(category,categoryChanged);
+    obs_property_list_add_int(category,playing::ui::text("Clasicos"),0);obs_property_list_add_int(category,"PRO",1);obs_property_list_add_int(category,"EDGE",2);obs_property_list_add_int(category,"ANALOG",3);obs_property_list_add_int(category,"AURA",4);obs_property_set_modified_callback(category,categoryChanged);
     auto selectedStyle=obs_properties_add_list(sectionFor("preset_style"),"preset_style",playing::ui::text("Estilo"),OBS_COMBO_TYPE_LIST,OBS_COMBO_FORMAT_INT);obs_property_set_modified_callback(selectedStyle,styleChanged);
     obs_properties_add_button2(sectionFor("preset_manager"),"preset_manager",playing::ui::text("Gestor de presets / favoritos"),openPresetManager,data);
     obs_properties_add_button2(sectionFor("preset_save_as"),"preset_save_as",playing::ui::text("Guardar diseno como..."),saveDesignAs,data);
@@ -962,7 +1013,7 @@ void evidenceGui() {
     int frames=0,artworks=0;
     for(const auto &weak:service.states)if(const auto state=weak.lock())if(const auto frame=state->consumer->publication.read()) {
         ++frames;if(frame->artwork)++artworks;value["title"]=(frame->snapshot&&frame->snapshot->track)?QString::fromUtf8(frame->snapshot->track->title.c_str()):QString{};value["playing"]=frame->snapshot&&frame->snapshot->running&&frame->snapshot->playback==core::Playback::Playing&&bool(frame->snapshot->track);
-        value["proArtReady"]=frame->proArt?1:0;
+        value["proArtReady"]=frame->proArt?1:0;value["rotorCount"]=frame->proArt?int(frame->proArt->rotors.size()):0;
         value["titleY"]=frame->scrollingViewport[0].y();value["artistY"]=frame->scrollingViewport[1].y();
         value["titleX"]=frame->scrollingViewport[0].x();value["titleWidth"]=frame->scrollingViewport[0].width();value["titleHeight"]=frame->scrollingViewport[0].height();value["artistX"]=frame->scrollingViewport[1].x();value["artistWidth"]=frame->scrollingViewport[1].width();value["artistHeight"]=frame->scrollingViewport[1].height();
         if(frame->artwork){value["artworkWidth"]=frame->artwork->image.width();value["artworkHeight"]=frame->artwork->image.height();}
@@ -983,6 +1034,12 @@ void evidenceGui() {
         for(const auto &event:state->profileEvents){QJsonObject sample;sample["title"]=QString::fromUtf8(event.title.c_str());sample["renderNs"]=QString::number(event.renderNs);sample["videoNs"]=QString::number(event.videoNs);observed.append(sample);}
     }
     if(!observed.isEmpty())value["profileEvents"]=observed;
+    QJsonArray motion;
+    for(const auto &weak:service.states)if(const auto state=weak.lock()){
+        std::lock_guard<std::mutex> lock(state->mutex);
+        for(const auto &event:state->motionEvents)motion.append(QJsonObject{{"renderNs",QString::number(event.renderNs)},{"videoNs",QString::number(event.videoNs)},{"phase",event.phase}});
+    }
+    if(!motion.isEmpty())value["motionEvents"]=motion;
     value["artworks"]=artworks;value["frames"]=frames;value["captureHash"]=QString::fromLatin1(captureHash);value["capturePixels"]=capturePixels;
     value["captures"]=captures;
     value["remoteReady"]=service.fixture?1:0;
@@ -992,6 +1049,13 @@ void evidenceGui() {
 }
 }
 extern "C" __declspec(dllexport) void playing_source_test_query() {QMetaObject::invokeMethod(service.dispatcher,[]{evidenceGui();},Qt::QueuedConnection);}
+extern "C" __declspec(dllexport) void playing_source_test_motion_trace(obs_source_t *source,bool enabled){
+    if(!source||std::strcmp(obs_source_get_id(source),"obs_playing_next_development"))return;
+    auto *data=static_cast<Source*>(obs_obj_get_data(source));if(!data)return;
+    data->state->motionTrace=false;
+    if(enabled){std::lock_guard<std::mutex> lock(data->state->mutex);data->state->motionEvents.clear();data->state->motionEvents.reserve(900);}
+    data->state->motionTrace=enabled;
+}
 extern "C" __declspec(dllexport) void playing_source_test_receiver_command(int action) {
     QMetaObject::invokeMethod(service.dispatcher,[action]{
         for(const auto &dialog:service.dialogs)if(dialog&&dialog->objectName()=="receiverAssistant"){

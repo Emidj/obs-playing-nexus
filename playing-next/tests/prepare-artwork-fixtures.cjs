@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: MIT
 const fs=require('fs'),path=require('path');
-const sharp=require('C:/NEXUS-Development/.cache/codex-runtimes/codex-primary-runtime/dependencies/node/node_modules/sharp');
+const sharp=require('C:/Users/emidj/.cache/codex-runtimes/codex-primary-runtime/dependencies/node/node_modules/sharp');
 (async()=>{
  const root=path.resolve(process.argv[2]);
  if(!root.toLowerCase().includes(`${path.sep}work${path.sep}`))throw Error('Fixtures require isolated work');

@@ -1,5 +1,5 @@
 const fs=require('fs'),path=require('path');
-const sharp=require('C:/NEXUS-Development/.cache/codex-runtimes/codex-primary-runtime/dependencies/node/node_modules/sharp');
+const sharp=require('C:/Users/emidj/.cache/codex-runtimes/codex-primary-runtime/dependencies/node/node_modules/sharp');
 (async()=>{const [dir,out]=process.argv.slice(2),images={};for(const name of ['off','max','hue120','original','no-cover']){const {data,info}=await sharp(path.join(dir,`pro-${name}.png`)).ensureAlpha().raw().toBuffer({resolveWithObject:true});if(info.width!==960||info.height!==200)throw new Error('Pilot dimensions');images[name]=data;}
 const checks=[];let addedLight=0,changedHue=0,alphaChanged=0,lightAlphaChanged=0;
 for(let p=0;p<images.off.length;p+=4){if(images.max[p]+images.max[p+1]+images.max[p+2]>images.off[p]+images.off[p+1]+images.off[p+2])addedLight++;if(images.max[p+3]!==images.off[p+3])lightAlphaChanged++;if(!images.max.subarray(p,p+3).equals(images.hue120.subarray(p,p+3)))changedHue++;if(images.max[p+3]!==images.hue120[p+3])alphaChanged++;}

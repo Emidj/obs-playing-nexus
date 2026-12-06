@@ -4,6 +4,7 @@
 #include "visual/visual-engine.hpp"
 #include "normal-prepared.hpp"
 #include "animation-profiles.hpp"
+#include "aura-styles.hpp"
 #include <atomic>
 #include <list>
 #include <QPolygonF>
@@ -35,8 +36,22 @@ struct TrackLayout {
 };
 // Checks geometry/style without shaping, rasterizing or accessing caches.
 void validateTrackLayout(const TrackLayout &layout);
+inline bool isEdgeStyle(int style) noexcept {return style>=15&&style<=19;}
+inline bool isAnalogStyle(int style) noexcept {return style>=20&&style<=22;}
+inline bool isAuraStyle(int style) noexcept {return style>=23&&style<=32;}
+// EDGE Signal Rail: height scales the header, width only extends the text panel.
+TrackLayout signalRailLayout(TrackLayout layout);
+TrackLayout duotoneCutLayout(TrackLayout layout);
+TrackLayout openCornersLayout(TrackLayout layout);
+TrackLayout splitCapsuleLayout(TrackLayout layout);
+TrackLayout invertedTensionLayout(TrackLayout layout);
+TrackLayout cassetteLayout(TrackLayout layout);
+TrackLayout vinylLayout(TrackLayout layout);
+TrackLayout reelLayout(TrackLayout layout);
+TrackLayout crystalBloomLayout(TrackLayout layout);
 struct ProPrism {oto::visual::FramePtr pixels,light;QPoint position;};
-struct ProArt {oto::visual::FramePtr backdrop,light,panel,record,recordInk,recordReflection,spray;QPoint recordPosition;std::vector<ProPrism> prisms;};
+struct AnalogRotor {oto::visual::FramePtr pixels;QPointF centre;double diameter;};
+struct ProArt {oto::visual::FramePtr backdrop,light,panel,record,recordInk,recordReflection,spray,front;QPoint recordPosition;std::vector<ProPrism> prisms;std::vector<AnalogRotor> rotors;};
 using ProArtPtr=std::shared_ptr<const ProArt>;
 struct TrackFrame {
     normal::PreparedNormalPtr normalFrame;

@@ -2,7 +2,7 @@ param([switch]$Prepare,[switch]$Apply,[switch]$Rollback)
 $ErrorActionPreference='Stop'
 if(@($Prepare,$Apply,$Rollback | Where-Object {$_}).Count -gt 1){throw 'Choose one operation'}
 $workspace=(Resolve-Path (Join-Path $PSScriptRoot '../..')).Path
-$shared='C:/NEXUS-Dependencies/OBS Twitch alerts/OBS Twitch Overlays'
+$shared='C:/Users/emidj/Desktop/OBS Twitch alerts/OBS Twitch Overlays'
 $folder=Join-Path $workspace 'outputs/phase12q-shared-group-srgb'
 $lock=Join-Path $PSScriptRoot 'visual-audit/renderer.lock.json'
 $allowed=@('obs-visual-renderer.hpp','obs-visual-renderer.cpp')

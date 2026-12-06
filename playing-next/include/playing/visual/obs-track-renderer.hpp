@@ -20,7 +20,7 @@ private:
 // Stateless composition through the single renderer owned by the host.
 // Caller holds OBS graphics context; no Core refresh, GUI preparation or I/O.
 // Inactive/null returns before touching the renderer or requiring a context.
-void drawTrack(oto::ObsVisualRenderer &renderer,const TrackFramePtr &frame,bool active=true,TransitionSurface *surface=nullptr);
+void drawTrack(oto::ObsVisualRenderer &renderer,const TrackFramePtr &frame,bool active=true,TransitionSurface *surface=nullptr,double edgePhase=-1);
 // Immutable host sample only; no shaping, rasterization, clock or I/O here.
 void drawNativeNormal(oto::ObsVisualRenderer &renderer,
     const normal::PreparedNormalPtr &frame,const normal::TimelineSample &sample,

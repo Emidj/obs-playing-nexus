@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: MIT
 const fs=require('fs'),path=require('path');
-const sharp=require('C:/NEXUS-Development/.cache/codex-runtimes/codex-primary-runtime/dependencies/node/node_modules/sharp');
+const sharp=require('C:/Users/emidj/.cache/codex-runtimes/codex-primary-runtime/dependencies/node/node_modules/sharp');
 (async()=>{
  const root=process.argv[2],out=process.argv[3];const images={};
  for(const label of ['base','float-a','float-b','breathe-a','breathe-b','static-again'])images[label]=await sharp(path.join(root,`motion-capture-${label}.png`)).ensureAlpha().raw().toBuffer({resolveWithObject:true});

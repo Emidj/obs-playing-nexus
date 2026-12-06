@@ -1,5 +1,5 @@
 const fs=require('fs'),path=require('path');
-const sharp=require('C:/NEXUS-Development/.cache/codex-runtimes/codex-primary-runtime/dependencies/node/node_modules/sharp');
+const sharp=require('C:/Users/emidj/.cache/codex-runtimes/codex-primary-runtime/dependencies/node/node_modules/sharp');
 (async()=>{const [dir,out]=process.argv.slice(2),cases=[];for(const name of ['horizontal-off','horizontal-on','vertical-off','vertical-on','custom']) {
  const {data,info}=await sharp(path.join(dir,`textonly-${name}.png`)).ensureAlpha().raw().toBuffer({resolveWithObject:true});let red=0,cyan=0,white=0,yellow=0,ink=0;
  for(let p=0;p<data.length;p+=4){if(!data[p+3])continue;ink++;const [r,g,b]=data.subarray(p,p+3);if(r>245&&g<5&&b<5)red++;if(r<5&&g>245&&b>245)cyan++;if(r>245&&g>245&&b>245)white++;if(r>245&&g>245&&b<5)yellow++;}

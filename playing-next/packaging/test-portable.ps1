@@ -1,7 +1,7 @@
 param(
     [string]$Archive='work/phase08j-portable/OBS-Playing-Companion-test-x64.zip',
     [string]$BuildRoot='work/core-phase08h-build',
-    [string]$QtRoot='C:/NEXUS-Dependencies/OBS Twitch alerts/OBS Twitch Overlays/.deps/obs-deps-qt6-2025-07-11-x64',
+    [string]$QtRoot='C:/Users/emidj/Desktop/OBS Twitch alerts/OBS Twitch Overlays/.deps/obs-deps-qt6-2025-07-11-x64',
     [string]$Dumpbin='C:/BuildTools/VC/Tools/MSVC/14.44.35207/bin/Hostx64/x64/dumpbin.exe',
     [string]$Report='outputs/phase08j-package-smoke.txt'
 )

@@ -323,3 +323,265 @@ prueba física Traktor entre dos PCs: quedan como seguimiento posterior.
 El panel de clientes del Companion muestra conexiones actuales; los PCs guardados
 se administran aparte en configuración. Desconectar retira el equipo del panel,
 sin borrar su vinculación ni confundir la selección de revocación al refrescar.
+
+## Próximas incorporaciones — selección visual del 5 de diciembre de 2026
+
+Estado: diseños seleccionados por el usuario, pendientes de implementación y
+validación. No codificar ni integrar hasta recibir autorización expresa. No
+pertenecen a la versión publicada 1.1.5. Las selecciones visuales anteriores a
+las siguientes quedan sustituidas.
+
+### Categoría EDGE
+
+- 22 · Signal Rail.
+- 23 · Duotone Cut.
+- 24 · Open Corners.
+- 30 · Split Capsule.
+- 40 · Inverted Tension.
+
+Referencias conservadas en `outputs/proximos-estilos-20261205/`:
+`EDGE-referencia-22-23-24-30.png` y `EDGE-referencia-40.png`. Solo se incorporarán
+los números indicados; los demás diseños de esas láminas no están seleccionados.
+
+### Colección analógica (nombre de categoría propuesto: ANALOG)
+
+- A1 · Cassette: carcasa compacta y proporcionada; portada fija; giran las dos
+  bobinas interiores. Se conserva la cinta decorativa inferior de la referencia.
+- A2 · Vinyl: disco giratorio y brazo fijo; portada fija. Se elimina la franja
+  inferior ancha y se sustituye por una línea fina para liberar espacio al texto.
+- A3 · Reel: bobina metálica giratoria y portada fija. Fondo del texto oscuro,
+  letras claras y bordes superior e inferior finos en cobre; descartado el fondo
+  claro de versiones anteriores del concepto.
+
+Referencia visual final: `outputs/proximos-estilos-20261205/ANALOG-aprobado.png`.
+Iluminación fija sobre los elementos giratorios, con pequeñas variaciones de
+reflejo para dar realismo; no girar una capa de iluminación junto con el objeto.
+
+### Categoría AURA
+
+Diez estilos aprobados para próxima incorporación:
+
+- 01 · Crystal Bloom.
+- 02 · Liquid Harmony.
+- 03 · Nexus Flow.
+- 04 · Organic Motion.
+- 05 · Cloudscape.
+- 06 · Sunset Groove.
+- 07 · Artistic Pulse.
+- 08 · Sakura Dreams.
+- 09 · Prism Waves.
+- 10 · Infinite Motion.
+
+Referencia visual aprobada: `outputs/proximos-estilos-20261205/AURA-aprobado.png`.
+Conservar los motivos expresivos exclusivamente en la cabecera alrededor de la
+portada. El resto queda reservado a título y artista, sin paneles decorativos,
+marcos, líneas, subrayados, ondas, partículas, ramas ni otros elementos gráficos
+que se prolonguen hacia la derecha. Mantener separación entre la cabecera y el
+texto, portada cuadrada centrada y tipografía elegida por el usuario. No utilizar
+como referencia final las propuestas anteriores con decoración a todo el ancho.
+Las animaciones concretas de AURA quedan pendientes de definición y aprobación;
+la selección de esta lámina estática no implica que estén implementadas.
+
+### Preparación de recursos y requisitos adicionales
+
+El usuario autoriza preparar los recursos gráficos, sin integrar aún los presets.
+Paquete de preparación v1: `creative/next-styles-20261205/`, con gráficos SVG/PNG,
+capas, máscaras, cajas y montajes de referencia. Los archivos todavía no son
+presets cargables por el renderer actual ni forman parte de un instalador nuevo.
+
+Requisito de todos los estilos: control de opacidad del fondo 0–100 %, separado
+de portadas, marcos, adornos, texto y piezas animadas. El fondo a cero no debe
+borrar parte del diseño. En AURA el área del texto permanece limpia de adornos.
+
+Vinyl incorpora una marca asimétrica de desgaste cerca del borde y un pequeño
+detalle de etiqueta que giran con el disco; los reflejos permanecen fijos.
+El usuario exige animación muy fluida, sin saltos: avance basado en tiempo real,
+fase continua y transformación de capas ya preparadas por fotograma. Evitar
+generar/rasterizar de nuevo toda la imagen para cada paso de giro. La revisión
+de posiciones estáticas no certifica fluidez: queda pendiente verificarla en OBS
+a 30 y 60 FPS, junto a sus tiempos de fotograma y cambios de ajustes.
+
+Total seleccionado para próximas incorporaciones: EDGE (5), colección analógica
+(3) y AURA (10), 18 estilos. Las propuestas S1–S9 no están seleccionadas.
+
+Checkpoint 2026-12-05: Signal Rail integrado como primer estilo EDGE en desarrollo.
+Geometría adaptable, portada cuadrada, fondo separado y recorrido de luz por líneas.
+449 checks visuales, 171 del gestor, OBS 33.0.1 aislado 17 checks/5 capturas,
+18 comprobaciones de píxeles; cierre normal, sin modificar OBS habitual ni instalador.
+Evidencia: outputs/OBS-Playing-EDGE-Signal-Rail-20261205.md.
+Pendiente verificar fluidez a 30/60 FPS y los otros 17 estilos.
+
+Continuación 2026-12-05: Signal Rail sincroniza ahora el recorrido con cada
+timestamp de vídeo, sin temporizador GUI para ese movimiento. Ensayos aislados
+OBS 33.0.1 a 30/60 FPS: posiciones repetidas 2→0 y 11→0; sin rasterizaciones ni
+subidas de textura adicionales. 4.787 checks visuales PASS. Persisten intervalos
+de vídeo prolongados de causa no determinada; no certificar cero tirones del
+equipo ni presentación física. Evidencia: outputs/OBS-Playing-EDGE-fluidez-20261205.md.
+Quedan los otros 17 estilos y la revisión visual continua.
+
+Checkpoint siguiente 2026-12-05: Duotone Cut integrado como segundo EDGE.
+Bandas crema/azul, corte diagonal y acento coral fieles a los recursos aprobados;
+margen interior del texto corregido para no salir del corte. Fondo independiente,
+portada cuadrada con recorte centrado, geometría adaptable y brillo ligado al vídeo.
+Se corrige también el orden de capas de Signal Rail para conservar los adornos con
+el fondo al 100 %. 4.837 checks visuales, 173 del gestor y 30 comprobaciones de
+píxeles PASS. En OBS 33.0.1 aislado: dos bancos de geometría, dos de animación
+30/60 FPS y lifecycle sin instrumentación, todos con cierre normal. Sin fases
+repetidas en las muestras breves; persisten intervalos de vídeo prolongados de
+causa no establecida. Instalación habitual y versión estable intactas.
+Evidencia: outputs/OBS-Playing-EDGE-Duotone-Cut-20261205.md.
+Restan 16 estilos; siguiente Open Corners.
+
+Checkpoint siguiente 2026-12-05: Open Corners integrado como tercer EDGE.
+Esquinas violeta/turquesa abiertas, centro limpio y portada cuadrada; geometría
+reconstruida a cada ancho. Fondo independiente 0–100 %, con un margen adicional
+en el artista para evitar el tramo vertical derecho. El brillo recorre los tramos
+de ambas esquinas con fase ligada al vídeo, sin generar nuevas imágenes.
+4.882 checks visuales, 175 del gestor y 33 comprobaciones de píxeles PASS.
+OBS 33.0.1 aislado: geometría 17 checks/5 capturas, animación breve 30/60 FPS
+sin fases repetidas y lifecycle final sin instrumentación; todos cierran normalmente.
+No certificar presentación física ni cero tirones del equipo: se observaron
+intervalos de vídeo prolongados a 60 FPS. Versión estable y OBS habitual intactos.
+Evidencia: outputs/OBS-Playing-EDGE-Open-Corners-20261205.md.
+Restan 15 estilos; siguiente Split Capsule.
+
+Checkpoint siguiente 2026-12-05: Split Capsule integrado como cuarto EDGE.
+Dos bandas con extremos redondeados y separación central, fondo independiente
+0–100 %, portada cuadrada y ancho adaptable sin estirar las curvas. Texto con
+margen interior respecto al contorno. Animación de borde en sentidos opuestos,
+ligada al vídeo y sin nuevas rasterizaciones por fotograma.
+4.927 checks visuales, 177 del gestor y 35 comprobaciones de píxeles PASS.
+OBS 33.0.1 aislado: geometría 17 checks/5 capturas, muestras a 30/60 FPS sin fases
+repetidas y lifecycle final sin instrumentación, todos con cierre normal.
+Hubo intervalos prolongados en el vídeo: no certificar cero tirones del equipo.
+Versión estable y OBS habitual intactos.
+Evidencia: outputs/OBS-Playing-EDGE-Split-Capsule-20261205.md.
+Restan 14 estilos; siguiente Inverted Tension, último de EDGE.
+
+Checkpoint siguiente 2026-12-05: Inverted Tension integrado; EDGE 5/5 en desarrollo.
+Bandas crema/oscura con cortes diagonales, línea violeta independiente y portada
+cuadrada. Texto recolocado dentro de las bandas y con margen respecto a los cortes.
+Dos reflejos se acercan y regresan sobre la línea, ligados al vídeo, sin generar
+nuevas imágenes por fotograma. Fondo 0–100 % conserva línea y contornos.
+4.972 checks visuales, 179 del gestor y 41 comprobaciones de píxeles PASS.
+OBS 33.0.1 aislado: 27 checks de geometría/selector, cinco capturas, muestras
+30/60 FPS sin fases repetidas y lifecycle final sin instrumentación; cierres normales.
+El selector recorre los cinco EDGE y restaura dimensiones y desplazamientos.
+No certificar presentación física ni cero tirones del equipo: hay intervalos
+prolongados en vídeo a 60 FPS. Versión estable y OBS habitual intactos.
+Evidencia: outputs/OBS-Playing-EDGE-Inverted-Tension-20261205.md.
+Estado de colecciones: playing-next/docs/next-styles-status.md.
+Restan 13 estilos: ANALOG 3 y AURA 10. Siguiente Cassette, categoría independiente.
+
+Checkpoint siguiente 2026-12-05: Cassette integrado como primer ANALOG.
+Categoría 3 y selección persistida 22; EDGE conserva sus IDs y límites. Dos bobinas
+comparten textura, giran detrás de las ventanas; carcasa, portada y reflejos fijos.
+Fondo independiente, ancho adaptable y recorte centrado de portada a 76 × 76.
+Corrección solicitada durante la revisión: la línea preparada de 2 px no reproducía
+la cinta de la lámina A1. Ahora tiene cuerpo de cobre de 8 px, reflejos, sombreado
+y vuelta final amplia; se actualizan renderer, SVG, galería y márgenes del artista.
+5.020 checks visuales, 181 del gestor, 33 comprobaciones de píxeles/hashes PASS.
+OBS 33.0.1 aislado: 17 checks/5 capturas; diferencias visibles en ambas bobinas,
+carcasa/portada fijas y pruebas 30/60 FPS con luz a cero. Sin fases repetidas ni
+rasterización por fotograma. Lifecycle sin instrumentación con cierre normal.
+Límites de muestra breve y presentación física explícitos; pausa sin nueva sesión
+DJ real. Versión estable y OBS habitual intactos. Recursos ZIP v1 histórico intacto.
+Evidencia: outputs/OBS-Playing-ANALOG-Cassette-20261205.md.
+Restan 12 estilos: Vinyl y Reel de ANALOG, diez AURA. Siguiente Vinyl.
+
+Checkpoint siguiente 2026-12-05: Vinyl integrado como segundo ANALOG.
+Selección persistida 23, estilo interno 21. Disco y marca de giro comparten textura
+y ángulo; brazo, portada, marco y reflejo fijos. Fondo independiente y línea fina.
+Superposición ajustada a la lámina A2: centro del disco (110,62), diámetro 110,
+portada 88 × 88 en (22,16) y brazo en (0,0,168,56). Media cara y etiqueta visibles.
+5.064 checks visuales, 183 del gestor y 32 comprobaciones de píxeles/hashes PASS.
+OBS 33.0.1 aislado: 17 checks/5 capturas; portada opaca completamente rellena,
+brazo/portada fijos, cambio visible del disco y pruebas 30/60 FPS con luz a cero.
+Sin fases repetidas ni rasterización por fotograma. Lifecycle sin instrumentación
+con cierre normal. Límites de muestra breve, presentación física y pausa sin nueva
+sesión DJ real explícitos. Versión estable y OBS habitual intactos.
+Evidencia: outputs/OBS-Playing-ANALOG-Vinyl-20261205.md.
+Restan 11 estilos: Reel de ANALOG y diez AURA. Siguiente Reel.
+
+### Criterios comunes
+
+Formato base 1000 × 120 px. Ancho adaptable sin deformar la portada, los motivos
+gráficos ni los elementos giratorios; centro extensible y extremos proporcionados.
+Zona de título/artista disponible hasta el extremo derecho con margen de seguridad.
+Tipografía clásica común solo para previsualizar: el usuario elegirá su fuente.
+Los estilos deben diferenciarse por estructura, composición y materiales, no solo
+por color o tipografía. Las láminas son conceptos estáticos, no pruebas de
+animación, geometría, transparencia o redimensionado del plugin.
+
+
+## 2026-12-05 — ANALOG Reel (desarrollo)
+
+Integrado Reel con bobina original giratoria, portada/reflejo fijos y dos líneas
+de cobre independientes del fondo. Guardado y selector ANALOG ampliados a 24.
+5108 controles visuales, 185 de presets y pruebas aisladas OBS 33.0.1 de geometría,
+alfa y muestras 30/60 FPS. Cierre final sin hooks PASS. Informe:
+`outputs/OBS-Playing-ANALOG-Reel-20261205.md`. Sin nuevo instalador.
+
+
+## 2026-12-05 — AURA Crystal Bloom (desarrollo)
+
+Nueva categoría AURA, Crystal Bloom persistido25/interno23. Cabecera original
+proporcional, portada centrada y fondo independiente. Brillo sobre los pétalos
+por reloj de vídeo, sin rasterización por fotograma.5144 comprobaciones visuales,
+187 de presets; pruebas aisladas OBS33.0.1 de geometría/alfa y muestras30/60FPS.
+Informe `outputs/OBS-Playing-AURA-Crystal-Bloom-20261205.md`. Sin instalador nuevo.
+
+
+## 2026-12-05 — AURA completo (desarrollo)
+
+Integrados los diez AURA: selección25..34, interno23..32. Cabeceras aprobadas con
+crop/proporción propios, portada completa, fondo independiente y brillo por reloj
+de vídeo.5468 controles visuales,205 de presets;232 controles de catálogo OBS33.0.1,
+240 de píxeles/hashes,60 capturas de geometría y20 muestras de movimiento30/60FPS.
+HooksOFF final y cierre normalPASS. Informe outputs/OBS-Playing-AURA-Catalogo-20261205.md.
+EDGE5/5,ANALOG3/3,AURA10/10 en desarrollo. Sin nuevo instalador ni OBS habitual.
+
+
+## 2026-12-05 — Revisión conjunta de18 estilos (desarrollo)
+
+Sin nuevos fallos de producto observados. Añadidas pruebas de fuente reutilizada
+entre categorías y de títulos/artistas largos.6440 controles visuales,105 de
+recorrido y828 de píxeles,144 capturas en OBS33.0.1 aislado. Portadas centradas,
+texto recortado y geometría recuperada tras clásicos/verticales. Final sin hooks
+carga/cierra normalmente. Informe:outputs/OBS-Playing-Nuevos-Estilos-Revision-Conjunta-20261205.md.
+Instalador y OBS habitual intactos; siguen pendientes matriz31/32 y empaquetado.
+
+
+## RESUELTO EN DESARROLLO — Portadas Rekordbox con coincidencias duplicadas (2026-12-05)
+
+Confirmado en6.8.8: título/artista/reproducción funcionan y una portada real pasó
+OBS aislado. Otro tema tiene dos entradas exactas y dos archivos de portada
+idénticos; library-artwork.hpp descarta la imagen al encontrar la segunda fila.
+Resolver equivalencia de portada de forma segura,manteniendo rechazo si los
+candidatos difieren. No es un bloqueo de versión. Corrección y cierre documentados más abajo.
+Evidencia:outputs/OBS-Playing-Rekordbox-6.8.8-20261205.md.
+
+
+## 2026-12-05 — Cierre de portadas duplicadas y revisión Companion
+
+Portadas idénticas entre coincidencias aceptadas; conflictos rechazados de forma
+explícita.156 controles nuevos y cuatro suites de RekordboxPASS. El tema real que
+fallaba en6.8.8 ya dibuja portada en OBS33.0.1 aislado. Plugin final hooksOFF y
+Companion de desarrollo compilados. Informe:outputs/OBS-Playing-Rekordbox-Portadas-Duplicadas-20261205.md.
+
+Companion:9 suites/460 comprobacionesPASS con perfiles ficticios. App y transporte
+coinciden con1.1.5;solo cambió el resolutor compartido de portadas. Incluye arranque,
+envío/imágenes,TLS,vinculación,reconexión,persistencia y ventana compacta. No nueva
+prueba de dos PCs físicos ni instalador actualizado. Informe:
+outputs/OBS-Playing-Companion-Revision-20261205.md.
+
+## 2026-12-06 — Matriz de los nuevos estilos en OBS 31/32
+
+PASS en 31.1.2, 32.0.0, 32.0.4, 32.1.2 y 32.2.2: 18 estilos nuevos,
+23 NORMAL y tres aliases, geometría/portadas/texto, transparencia/transiciones
+y tres representantes de tono/luz/movimiento. Misma DLL instrumentada durante
+las pruebas; DLL final sin diagnósticos verificada en los cinco runtimes.
+El banco del catálogo ahora espera metadata real antes de exigir demanda activa;
+se conserva el intento anterior fallido. Sin cambios adicionales al producto.
+No se modificaron OBS habitual ni instalador estable 1.1.5. Informe:
+outputs/OBS-Playing-Nuevos-Estilos-Compatibilidad-20261206.md.

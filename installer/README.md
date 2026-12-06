@@ -1,4 +1,4 @@
-# Instalador OBS Playing NEXUS 1.0.0
+# Instalador OBS Playing NEXUS 1.2.0
 
 Un EXE con opciones Plugin OBS / Companion. Recursos runtime embebidos, fuentes separadas.
 Incluye la guía ilustrada offline en `docs/companion/README.html` del Companion y
@@ -35,7 +35,7 @@ Tests: test-installer.ps1 con Windows PowerShell/.NET Framework, test-installed-
 No ejecutar los tests contra el OBS habitual.
 
 Distribuir instalador y paquete de fuentes correspondiente con los avisos incluidos.
-El EXE es RC3 sin firma digital. La imagen interior y el icono NEXUS proceden
+El EXE se distribuye sin firma digital. La imagen interior y el icono NEXUS proceden
 de los PNG aprobados por el usuario; no se incluyen fuentes Qt dentro del EXE.
 El ZIP Sources adyacente contiene las fuentes y licencias correspondientes.
-Ver outputs/OBS-Playing-Next-RC3.md para los resultados de esta versión.
+Ver outputs/OBS-Playing-NEXUS-1.2.0-Instalador.md para los resultados de esta versión.
