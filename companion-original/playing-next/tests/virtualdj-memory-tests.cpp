@@ -36,17 +36,19 @@ public:
         put<std::uint32_t>(table + 0x94, static_cast<std::uint32_t>(table + 0x80 - module));
         text(table + 0x110, name, 160);
     }
-    explicit Fixture(unsigned count = 2) {
-        put<std::uint64_t>(module + 0x4c1fc08, count); put<std::uint64_t>(module + 0x4c1fbf0, 0x210000);
+    explicit Fixture(unsigned count = 2, bool modern = false) {
+        put<std::uint64_t>(module + (modern ? 0x60edf68 : 0x4c1fc08), count);
+        put<std::uint64_t>(module + (modern ? 0x60edf38 : 0x4c1fbf0), 0x210000);
         for (unsigned i = 0; i < count; ++i) {
             const std::uint64_t offset = i * 0x40000, deck = 0x210000 + offset, song = 0x220000 + offset;
             // Separate deck/song/db/text blocks for each slot.
             const auto d = UINT64_C(0x600000) + i * 0x10000;
-            put(module + 0x4ea51f0 + i * 8, deck);
+            put(module + (modern ? 0x62ee200 : 0x4ea51f0) + i * 8, deck);
             type(deck, 0x180000, ".?AVCDeck@@");
-            put<std::uint32_t>(deck + 0x80, i); put<unsigned char>(deck + 0xc0, 1);
-            put(deck + 0x508, song); type(song, 0x181000, ".?AVCSong@@");
-            put(song + 0xa0, d); put(d + 0x20, d + 0x1000); put(d + 0x18, d + 0x2000);
+            put<std::uint32_t>(deck + (modern ? 0x78 : 0x80), i);
+            put<unsigned char>(deck + (modern ? 0xb8 : 0xc0), 1);
+            put(deck + (modern ? 0x500 : 0x508), song); type(song, 0x181000, ".?AVCSong@@");
+            put(song + (modern ? 0x98 : 0xa0), d); put(d + 0x20, d + 0x1000); put(d + 0x18, d + 0x2000);
             text(d + 0x1000, "Track " + std::to_string(i + 1)); text(d + 0x2000, u8"Björk");
         }
     }
@@ -92,6 +94,43 @@ int main() {
         check(decode(textRace, Fixture::module, verifiedVersion).issue == SelectionIssue::ChangedSnapshot);
         Fixture master; master.put<std::uint64_t>(Fixture::module + 0x4c1fbf0, 0x999000);
         check(decode(master, Fixture::module, verifiedVersion).issue == SelectionIssue::InvalidDeck);
+        // 9644 has new global locations AND shifted deck/song fields. Both layouts
+        // remain exact; a version change must never reinterpret the other layout.
+        Fixture modern(2, true);
+        auto current = decode(modern, Fixture::module, verifiedVersion9644);
+        check(current.issue == SelectionIssue::None && current.frame.coherent);
+        check(current.frame.version == verifiedVersion9644);
+        check(current.frame.decks[0].track->title == "Track 1");
+        check(current.frame.decks[1].track->artist == u8"Björk");
+        check(select(current.frame).deck == 1u);
+        Fixture modernFour(4, true);
+        check(decode(modernFour, Fixture::module, verifiedVersion9644).issue == SelectionIssue::None);
+        check(decode(modern, Fixture::module, verifiedVersion).issue == SelectionIssue::InvalidLayout);
+        check(decode(f, Fixture::module, verifiedVersion9644).issue == SelectionIssue::InvalidLayout);
+        const auto modernReads = modern.reads;
+        check(decode(modern, Fixture::module, "8.5.9645.0").issue == SelectionIssue::UnverifiedVersion);
+        check(modern.reads == modernReads);
+        modern.put<std::uint64_t>(Fixture::module + 0x60edf38, 0x250000);
+        check(select(decode(modern, Fixture::module, verifiedVersion9644).frame).deck == 2u);
+        modern.put<unsigned char>(0x2500b8, 0);
+        check(select(decode(modern, Fixture::module, verifiedVersion9644).frame).deck == 1u);
+        modern.put<unsigned char>(0x2100b8, 0);
+        check(select(decode(modern, Fixture::module, verifiedVersion9644).frame).observation->playback
+            == playing::core::Playback::Waiting);
+        Fixture modernIndex(2, true); modernIndex.put<std::uint32_t>(0x210078, 3);
+        check(decode(modernIndex, Fixture::module, verifiedVersion9644).issue == SelectionIssue::InvalidDeck);
+        Fixture modernFlag(2, true); modernFlag.put<unsigned char>(0x2100b8, 2);
+        check(decode(modernFlag, Fixture::module, verifiedVersion9644).issue == SelectionIssue::InvalidDeck);
+        Fixture modernMaster(2, true); modernMaster.put<std::uint64_t>(Fixture::module + 0x60edf38, 0x999000);
+        check(decode(modernMaster, Fixture::module, verifiedVersion9644).issue == SelectionIssue::InvalidDeck);
+        Fixture modernText(2, true); modernText.text(0x601000, "bad\ntext");
+        check(decode(modernText, Fixture::module, verifiedVersion9644).issue == SelectionIssue::InvalidMetadata);
+        Fixture modernRace(2, true); unsigned modernHits = 0;
+        modernRace.hook = [&modernRace, &modernHits](std::uint64_t address) {
+            if (address == Fixture::module + 0x60edf68 && ++modernHits == 2)
+                modernRace.put<std::uint64_t>(address, 4);
+        };
+        check(decode(modernRace, Fixture::module, verifiedVersion9644).issue == SelectionIssue::ChangedSnapshot);
         std::cout << checks << " VirtualDJ memory checks passed\n"; return 0;
     } catch (const std::exception &e) { std::cerr << e.what() << '\n'; return 1; }
 }

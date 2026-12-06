@@ -9,7 +9,7 @@ Selection fail(SelectionIssue issue) { return {issue, {}, {}}; }
 }
 Selection select(const Frame &frame, std::optional<unsigned> previous)
 {
-    if (frame.version != verifiedVersion) return fail(SelectionIssue::UnverifiedVersion);
+    if (!supportedVersion(frame.version)) return fail(SelectionIssue::UnverifiedVersion);
     if (frame.count != 2 && frame.count != 4) return fail(SelectionIssue::InvalidLayout);
     bool knownMaster = frame.master == 0;
     for (unsigned i = 0; i < frame.count; ++i) {

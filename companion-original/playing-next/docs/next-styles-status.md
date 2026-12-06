@@ -86,6 +86,10 @@ y carga/cierre de la misma DLL final sin diagnósticos. Por versión: 105 contro
 de recorrido, 828 de píxeles nuevos, 526 de capturas anteriores y 39 de efectos,
 además de las aserciones nativas del catálogo. Informe:
 `outputs/OBS-Playing-Nuevos-Estilos-Compatibilidad-20261206.md`.
-Quedan una comprobación DJ real nueva del conjunto y el empaquetado con sus pruebas.
+El empaquetado 1.2.0 y sus pruebas aisladas se completaron el 6 de diciembre de 2026:
+actualizaciones desde 1.1.4/1.1.5, rollback, recuperación de restos, rutas largas,
+cinco idiomas, Companion instalado y discovery normal en OBS 31.1.2/32.2.2/33.0.1.
+Informe: `outputs/OBS-Playing-NEXUS-1.2.0-Instalador.md`.
+Queda una comprobación DJ real nueva del conjunto; no se ha publicado online.
 Los ensayos aislados no certifican todos los builds de cada rama ni dos PCs físicos.
-No se ha actualizado el instalador ni el OBS habitual.
+Se ha generado un instalador local 1.2.0; el 1.1.5 y el OBS habitual permanecen intactos.

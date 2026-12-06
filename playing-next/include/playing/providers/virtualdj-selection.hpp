@@ -8,6 +8,9 @@
 namespace playing::providers::virtualdj {
 // Selection over an already decoded frame. This is not a process reader.
 inline constexpr const char *verifiedVersion = "8.5.9295.0";
+inline constexpr const char *verifiedVersion9644 = "8.5.9644.0";
+inline bool supportedVersion(const std::string &version) noexcept
+{ return version == verifiedVersion || version == verifiedVersion9644; }
 struct Deck {
     std::uint64_t address = 0;
     bool playing = false;

@@ -106,5 +106,5 @@ Connection discoverExecutable(const wchar_t *executable, const std::function<boo
     }
     result.issue = ProcessIssue::None; return result;
 }
-Connection discover() { return discoverExecutable(L"virtualdj.exe", [](const std::string &version) { return version == verifiedVersion; }, 0x4ea5210); }
+Connection discover() { return discoverExecutable(L"virtualdj.exe", supportedVersion, 0x4ea5210); }
 }

@@ -1,12 +1,12 @@
-# Official 1.2.0 publication — 2026-12-06
+# Official 1.2.1 publication — 2026-12-06
 
-Based on public commit a455d3210975b73f0d70577462e69047deabba9e (1.1.5). Plugin/Companion sources, installer sources, shared engine inputs, license texts and build recipes are copied from the verified 1.2.0 corresponding-source archive. Original dependency archives remain available in the complete Sources release asset. Existing public images, licenses and release history are preserved.
+Based on public commit cc27af8265e73d6e83f9e7320d8d96b92711026b (1.2.0). Selected source/license files are copied byte-for-byte from the verified 1.2.1 Sources archive. Dependency archives remain in the full Sources release asset. Existing public images, licenses and previous releases are retained.
 
-Installer SHA256: `612a4c5e9198bf18d181f02f0331d1cd0c593e29783b33f37975bbb0fc354f9a`.
-Sources ZIP SHA256: `e5bf4bdffe3cf17fa443dd832bed76adf8a080c856db09762154cae222c1f8bf`.
-Plugin DLL SHA256: `e12a885c91c275a822241c01ceb1a51a921bd7c542e418448113ef50e250f83b`.
-Companion EXE SHA256: `6c1b011d957a79e89ecd0acc8cc94cb8927d3066ef820cd3db668e309d593157`.
+Installer SHA256: ae5afb3a816d56da90f4d42a65f6e45c2d28e702294401852253cd0b735ee2a2.
+Sources ZIP SHA256: 283c7021829e2a16e2af3c1c8f52a36203be29b16807f2b866f1e538a59bff48.
+Native DLL SHA256: 2d85decae68aed79eba0e6ddf650a94c05895ab9aabb44865e6832a0af19bb3e.
+Companion EXE SHA256: 8d34e9e28018d67061a2c6910e475aa2066c38570e1e9dae31fc1f86d4c18cc9.
 
-Installer: 92 general checks, 103 modern-layout checks, 12 direct-upgrade checks each from 1.1.4 and 1.1.5, 67 long-path checks, 101 five-language checks, 18 guide-recovery checks and 228 incomplete-install recovery checks. A named obs64 fixture verified running-process refusal with no payload writes. Icon resources match the approved seven ICO images in both executables. The installed Companion passed 60 GUI lifecycle checks and its own uninstaller. Normal installed-plugin discovery, visible RAW frames, lifecycle, exit 0 and removal passed on OBS 31.1.2, 32.2.2 and 33.0.1.
+Five VirtualDJ suites / 181 checks, real 9644 metadata/artwork/deck change/pause/resume and two/four-deck observations passed. Isolated OBS 33.0.1 passed eight live-provider checks with real cover drawing, two consumers sharing one worker and normal closure. 93 general installer checks, 12 direct upgrades from 1.2.0 and 60 installed Companion lifecycle checks passed; packaged OBS discovery/render/lifecycle/uninstall passed in 33.0.1. Final binary excludes source test exports and the runtime payload excludes diagnostic executables.
 
-The native DLL is identical to the final uninstrumented DLL tested in the five-version 31/32 graphics matrix. Earlier development tests covered the new styles in 33.0.1. Full source and binary correspondence was checked before publication. Test-bank control/path quoting mistakes were corrected without changing the installer; failed preliminary attempts are not counted as passes. See README for sampled-version and physical-network/long-soak limitations. No habitual OBS installation was modified.
+The user authorized deployment to habitual OBS after isolated tests. Backup and configuration hashes were verified, and the corrected module and real track/cover were observed in OBS. Publishing itself does not install or modify any further settings. No new physical two-PC session or long soak. The live MASTER pointer was zero and both test videos used identical artwork; manual MASTER and distinct-cover transitions are not claimed as new live validations. Old 9295 support is fixture-validated in this checkpoint.

@@ -585,3 +585,32 @@ El banco del catálogo ahora espera metadata real antes de exigir demanda activa
 se conserva el intento anterior fallido. Sin cambios adicionales al producto.
 No se modificaron OBS habitual ni instalador estable 1.1.5. Informe:
 outputs/OBS-Playing-Nuevos-Estilos-Compatibilidad-20261206.md.
+
+## 2026-12-06 — Instalador local 1.2.0
+
+Generados instalador único plugin/Companion y ZIP de fuentes correspondientes.
+Actualización directa desde 1.1.4 y 1.1.5 PASS en cuatro modalidades; pruebas de
+rollback, conservación, rutas largas, cinco idiomas y recuperación de restos PASS.
+Discovery normal y render del paquete instalado PASS en OBS 31.1.2, 32.2.2 y 33.0.1;
+Companion instalado: 60 comprobaciones PASS. Sin instalación habitual ni publicación
+online. Informe: outputs/OBS-Playing-NEXUS-1.2.0-Instalador.md.
+
+
+## 2026-12-06 — VirtualDJ 8.5.9644.0: compatibilidad pendiente
+
+Diagnóstico confirmado: la lectura automática admite solo 8.5.9295.0; además,
+las ubicaciones globales antiguas no contienen contador/decks válidos en 9644.
+Acceso de lectura al proceso PASS. No basta ampliar el filtro de versión:
+requiere adaptar localización y validar metadata/portadas/selección/pausa.
+Sin cambios al código lector ni al producto instalado. Informe:
+outputs/OBS-Playing-VirtualDJ-9644-Diagnostico-20261206.md.
+
+
+## 2026-12-06 — VirtualDJ 9644 corregido en desarrollo (1.2.1)
+
+Layout exacto nuevo para 8.5.9644.0, conservando 8.5.9295.0; versiones desconocidas
+siguen rechazadas. Cinco suites / 181 controles PASS. Lectura real de título,
+artista y portada; cambio deck 1→2, pausa total/reanudación y vistas de 2/4 decks.
+OBS 33.0.1 aislado: 8 controles PASS, portada renderizada y dos consumidores
+comparten lector, cierre normal. Build final hooks OFF en plugin y Companion.
+Instalación habitual todavía pendiente. No prueba nueva de dos PCs físicos.

@@ -1,22 +1,22 @@
-# OBS Playing NEXUS 1.2.0
+# OBS Playing NEXUS 1.2.1
 
-Native OBS Studio plugin and Windows x64 DJ Companion for displaying now-playing information. Companion sends title, artist and artwork to the streaming PC over TLS. **1.2.0 is the official stable release.**
+Native OBS Studio plugin and Windows x64 DJ Companion for displaying title, artist and artwork. **1.2.1 is the official stable release.**
 
-## What's new
+## What's new in 1.2.1
 
-- **18 new wide styles:** EDGE (5), ANALOG (3), AURA (10), alongside the existing designs.
-- Adjustable width, centered cover cropping, independent background transparency, hue and lighting. Graphic headers keep their proportions.
-- Video-clock animation: rotating cassette spools, vinyl and reel, plus EDGE/AURA light sweeps. Cover art stays fixed and retains its original colors.
-- Rekordbox artwork recovery now accepts duplicate database entries when all candidate images are byte-identical; conflicting images are rejected. Shared by the OBS plugin and Companion.
-- Automatic installation layout for OBS 31/32 and OBS 33, five interface languages, previous-version backups and existing source identifiers retained.
+Automatic reading now supports **VirtualDJ 8.5.9644.0**, while retaining **8.5.9295.0**. The update moved deck locations and shifted internal fields; this release provides the matching audited layout instead of merely removing a version check. The same fix is included in the OBS plugin and DJ-PC Companion.
+
+Unknown builds are still rejected. Bounded reads, type/index/playing-state checks and snapshot revalidation remain enabled. No process writes, injection, heap scans or extra polling were added to production.
+
+The 18 EDGE/ANALOG/AURA styles and other features introduced in [1.2.0](playing-next/RELEASE-1.2.0.md) remain available. Graphic rendering and OBS installation layouts are unchanged.
 
 ## Download and installation
 
-Download the [official 1.2.0 installer](https://github.com/Emidj/obs-playing-nexus/releases/tag/v1.2.0) (55.8 MB). One installer provides both components. Close OBS and Companion before updating; choose the OBS plugin on the streaming PC and Companion on the DJ PC. Update both components to 1.2.0. Direct upgrades from 1.1.4 and 1.1.5 were tested; uninstalling first is not required.
+Download the [official 1.2.1 installer](https://github.com/Emidj/obs-playing-nexus/releases/tag/v1.2.1) (55.8 MB). One installer provides both the OBS plugin and Companion. Close OBS and Companion before updating; choose the OBS plugin on the streaming PC and Companion on the DJ PC. Update both components to 1.2.1. Direct upgrade from 1.2.0 was tested; uninstalling first is not required.
 
-For a single-PC setup, use the OBS plugin locally. Run your DJ software and OBS normally under the same Windows account; elevated DJ software can deny a normal OBS process read access. Detection depends on the DJ application version and state and does not measure the audible output of an external mixer.
+For a single-PC setup, use the OBS plugin locally. Run your DJ software and OBS normally under the same Windows account; elevated DJ software can deny a normal OBS process read access. Detection depends on the DJ application's build and state and does not measure an external mixer's audible output.
 
-Read the [English illustrated guide](playing-next/docs/companion/README.en.md) or [Spanish illustrated guide](playing-next/docs/companion/README.md). The installer preserves backups and does not modify OBS scenes. Compare the downloaded files with the release SHA256SUMS.txt. The installer is unsigned.
+Read the [English illustrated guide](playing-next/docs/companion/README.en.md) or [Spanish illustrated guide](playing-next/docs/companion/README.md). The installer preserves backups and does not modify OBS scenes. Verify downloads against the release SHA256SUMS.txt. The installer is unsigned.
 
 ## Preview
 
@@ -28,19 +28,21 @@ Read the [English illustrated guide](playing-next/docs/companion/README.en.md) o
 
 *Earlier actual Companion compact interface, idle and disconnected.*
 
-## Validation and limits
+## 1.2.1 verification and limits
 
-The new styles and legacy NORMAL catalogue passed isolated Windows x64 D3D11 SDR checks on **OBS 31.1.2, 32.0.0, 32.0.4, 32.1.2 and 32.2.2**. The packaged plugin passed normal discovery, visible RAW output, lifecycle, clean process exit and uninstall on **31.1.2, 32.2.2 and 33.0.1**. Test exports are absent from the shipped DLL.
+- Five VirtualDJ regression suites / 181 checks passed, including both layouts, two/four decks, cross-layout rejection, pause/selection and torn reads. The older 9295 layout was fixture-tested, not revalidated in a fresh live session.
+- Real VirtualDJ 9644 recovered title, artist and artwork; deck 1 to 2 change, pause/resume and two/four-deck views were observed. The explicit MASTER pointer remained zero; manual MASTER behavior is fixture-tested. Both sampled videos have identical embedded artwork, so a change between different cover images was not demonstrated here.
+- Isolated OBS 33.0.1 passed eight live-provider checks, rendered the real cover, shared one worker between two sources and closed normally.
+- Installer passed 93 general checks and 12 direct-upgrade checks from 1.2.0 (modern standard/portable, legacy and Companion). The installed Companion passed 60 lifecycle checks; the packaged plugin passed normal discovery, visible RAW output, exit and uninstall in OBS 33.0.1.
+- With user authorization, 1.2.1 was installed into the user's OBS 33.0.1 with a verified backup and unchanged scenes/profiles during deployment. The real song, artist and cover were observed in the reopened OBS; the ticker also received the track.
 
-Installer checks cover fresh installation, direct upgrade from 1.1.4/1.1.5, rollback, migration, long Unicode paths, unrelated-file preservation, recovery of old installation remnants, five languages and uninstall. The installed Companion passed 60 executable lifecycle checks. Development Companion checks covered TLS, pairing, reconnection, protected profiles and artwork transport (nine local suites, 460 checks). Rekordbox 6.8.8 live artwork recovery was verified in isolated OBS 33.0.1.
-
-These are sampled versions and controlled tests, not certification of every minor OBS/DJ build, GPU, physical frame presentation or network. No new physical two-PC session, prolonged soak or live broadcast was performed for this release. No habitual OBS installation was modified. See [release notes](playing-next/RELEASE-1.2.0.md) and [publication audit](PUBLICATION-AUDIT.md).
+The 1.2.0 graphics checkpoint covered OBS 31.1.2, 32.0.0, 32.0.4, 32.1.2 and 32.2.2; no rendering changes are introduced here. These sampled checks do not certify every minor OBS/DJ build, GPU or network. No new physical two-PC session, prolonged soak or live broadcast was performed. See [release notes](playing-next/RELEASE-1.2.1.md) and [publication audit](PUBLICATION-AUDIT.md).
 
 ## Sources and build
 
-The complete corresponding Sources ZIP is attached to the same release; it includes original Qt archives, recipes, patches and SBOM and is separate from the installer. Source files in this repository match that verified archive; dependency archives are kept in release assets rather than Git history.
+The complete corresponding Sources ZIP is attached to this release; original Qt archives, recipes, patches and SBOM are provided separately from the installer. Source files in this repository match that verified archive; dependency archives remain in release assets rather than Git history.
 
-See [REBUILD.txt](REBUILD.txt) and [technical documentation](playing-next/README.md). Building requires Windows x64, Visual Studio 2022 C++, CMake 3.28 or later and compatible Qt/OBS SDKs. Existing recipes contain paths from the original development environment; a clean Windows build has not been verified.
+See [REBUILD.txt](REBUILD.txt) and [technical documentation](playing-next/README.md). Builds require Windows x64, Visual Studio 2022 C++, CMake 3.28 or later and compatible Qt/OBS SDKs. Recipes retain paths from the original development environment; a clean Windows build has not been verified.
 
 ## Licenses
 

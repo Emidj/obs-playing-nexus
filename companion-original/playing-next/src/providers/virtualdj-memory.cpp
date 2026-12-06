@@ -6,6 +6,13 @@
 
 namespace playing::providers::virtualdj {
 namespace {
+struct Layout {
+    std::uint64_t count, master, decks, end;
+    std::uint32_t index, playing, song, database;
+};
+// Exact audited builds only. No fallback from a rejected layout to another build.
+constexpr Layout legacy{0x4c1fc08, 0x4c1fbf0, 0x4ea51f0, 0x4ea5210, 0x80, 0xc0, 0x508, 0xa0};
+constexpr Layout build9644{0x60edf68, 0x60edf38, 0x62ee200, 0x62ee220, 0x78, 0xb8, 0x500, 0x98};
 constexpr std::uint64_t ceiling = UINT64_C(140737488355328);
 bool pointer(std::uint64_t p) { return p >= 65536 && p < ceiling && p % 8 == 0; }
 struct Saved { std::uint64_t address; std::vector<unsigned char> bytes; };
@@ -73,28 +80,29 @@ Decode decode(Memory &memory, std::uint64_t module, const std::string &version)
 {
     Decode result;
     auto fail = [&result](SelectionIssue issue) { result.issue = issue; result.frame = {}; return result; };
-    if (version != verifiedVersion) return fail(SelectionIssue::UnverifiedVersion);
-    if (!pointer(module) || module > ceiling - UINT64_C(0x4ea5210)) return fail(SelectionIssue::InvalidLayout);
+    if (!supportedVersion(version)) return fail(SelectionIssue::UnverifiedVersion);
+    const auto &layout = version == verifiedVersion9644 ? build9644 : legacy;
+    if (!pointer(module) || module > ceiling - layout.end) return fail(SelectionIssue::InvalidLayout);
     Reader reader(memory);
     auto &frame = result.frame;
     frame.version = version;
     std::uint64_t count = 0;
-    if (!reader.integer(module + 0x4c1fc08, count) || (count != 2 && count != 4)
-        || !reader.integer(module + 0x4c1fbf0, frame.master)) return fail(SelectionIssue::InvalidLayout);
+    if (!reader.integer(module + layout.count, count) || (count != 2 && count != 4)
+        || !reader.integer(module + layout.master, frame.master)) return fail(SelectionIssue::InvalidLayout);
     frame.count = static_cast<unsigned>(count);
     for (unsigned i = 0; i < frame.count; ++i) {
         auto &deck = frame.decks[i];
         std::uint32_t index = 0; unsigned char playing = 0; std::uint64_t song = 0, database = 0;
         bool fake = false;
-        if (!reader.integer(module + 0x4ea51f0 + i * 8, deck.address)
+        if (!reader.integer(module + layout.decks + i * 8, deck.address)
             || !reader.type(deck.address, ".?AVCDeck@@")
-            || !reader.integer(deck.address + 0x80, index) || index != i
-            || !reader.integer(deck.address + 0xc0, playing) || playing > 1
-            || !reader.integer(deck.address + 0x508, song)
+            || !reader.integer(deck.address + layout.index, index) || index != i
+            || !reader.integer(deck.address + layout.playing, playing) || playing > 1
+            || !reader.integer(deck.address + layout.song, song)
             || !reader.type(song, ".?AVCSong@@", ".?AVCFakeSong@@", &fake)) return fail(SelectionIssue::InvalidDeck);
         deck.playing = playing != 0;
         if (fake) continue;
-        if (!reader.integer(song + 0xa0, database)) return fail(SelectionIssue::InvalidDeck);
+        if (!reader.integer(song + layout.database, database)) return fail(SelectionIssue::InvalidDeck);
         if (database == 0 && !deck.playing) continue;
         std::uint64_t title = 0, artist = 0; core::Metadata track;
         if (!pointer(database) || !reader.integer(database + 0x20, title)

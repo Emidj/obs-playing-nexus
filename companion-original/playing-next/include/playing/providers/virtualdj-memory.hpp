@@ -14,6 +14,6 @@ struct Decode {
     SelectionIssue issue = SelectionIssue::None;
     Frame frame;
 };
-// Audited VirtualDJ 8.5.9295.0 x64 layout; bounded reads, no scans or writes.
+// Audited VirtualDJ 8.5.9295.0 / 8.5.9644.0 x64 layouts; bounded reads, no scans or writes.
 Decode decode(Memory &memory, std::uint64_t module, const std::string &version);
 } // namespace playing::providers::virtualdj

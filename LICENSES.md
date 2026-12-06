@@ -1,4 +1,4 @@
-# Mapa de licencias de 1.2.0
+# Mapa de licencias de 1.2.1
 
 No se ha cambiado la licencia de los archivos originales.
 

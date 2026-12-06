@@ -1,3 +1,9 @@
+# OBS Playing NEXUS 1.2.1
+
+Corrección de compatibilidad con VirtualDJ 8.5.9644.0: ubicaciones globales y
+campos internos nuevos, conservando el lector 8.5.9295.0. Plugin y Companion
+comparten la corrección. [Notas de 1.2.1](RELEASE-1.2.1.md).
+
 # OBS Playing NEXUS 1.2.0
 
 6 de diciembre de 2026. Añade 18 estilos EDGE, ANALOG y AURA, con fondos
